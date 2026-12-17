@@ -1,1 +1,0 @@
-﻿-- Audit log table plus triggers for invitations, role/permission changes, membership suspension, trip creation/assignment changes/cancellations, manual departure/arrival corrections, GPS session start/stop, sensitive exports.

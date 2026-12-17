@@ -88,7 +88,7 @@ drop policy invitations_update on public.invitations;
 -- ================================================================ view safety
 -- A view defaults to owner privileges; over an RLS table that would bypass RLS
 -- for any client able to select the view. Force invoker security so RLS applies.
-alter view public.invitations_with_status security_invoker = on;
+alter view public.invitations_with_status set (security_invoker = true);
 
 -- ================================================================ (d) RLS re-assert
 -- Idempotent belt-and-braces: every table from 0001 carries RLS. New tables in
