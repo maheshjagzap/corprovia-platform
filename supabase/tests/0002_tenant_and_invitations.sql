@@ -8,10 +8,6 @@
 
 select plan(58);
 
--- Temporary, transaction-scoped rights so assertions can call pgTAP regardless of stack grants.
-grant usage on schema extensions to authenticated;
-grant execute on all functions in schema extensions to authenticated;
-
 -- ================================================================ fixtures
 create temp table fix(k text primary key, v text);
 
