@@ -3,11 +3,9 @@
 -- All fixtures are created inside this transaction and rolled back at the end:
 -- nothing persists in any database. Fixtures are separate from the manual bootstrap script.
 
-begin;
-
--- pgTAP itself is provisioned by the Supabase CLI for `test db` (extensions schema);
--- creating it here would fail because the local stack only allows the extensions schema.
-set search_path to public, extensions;
+-- The Supabase CLI wraps each test file in its own transaction and rolls it back,
+-- so fixtures created here never persist. Do NOT open begin;/rollback; of our own:
+-- a nested BEGIN aborts the whole file before the first assertion.
 
 select plan(60);
 
@@ -362,7 +360,7 @@ select throws_ok(
   'suspending the only active owner is blocked');
 
 -- ================================================================ finish
+-- No trailing rollback: the CLI's transaction wrapper discards the fixtures.
 select * from finish();
-rollback;
 
 
