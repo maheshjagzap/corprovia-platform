@@ -4,41 +4,23 @@
     "slug": "corprovia-admin",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "scheme": "corprovia-admin",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1d4ed8"
-    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.corprovia.admin",
-      "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Required for live vehicle tracking on the map.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Required for background vehicle tracking."
-      }
+      "bundleIdentifier": "com.corprovia.admin"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1d4ed8"
       },
-      "package": "com.corprovia.admin",
-      "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
-      ]
+      "package": "com.corprovia.admin"
     },
     "plugins": [
-      "expo-router",
-      [
-        "expo-location",
-        {
-          "locationAlwaysAndWhenInUsePermission": "Required for live vehicle tracking."
-        }
-      ]
-    ]
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
