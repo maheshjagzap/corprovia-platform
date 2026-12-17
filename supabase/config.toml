@@ -23,3 +23,18 @@ enabled = true
 # own auth.getUser verification, so the platform check is defense in depth, not the only gate.
 [functions.admin-invitations]
 verify_jwt = true
+
+[functions.gps-ingest]
+verify_jwt = true
+
+[functions.trip-events]
+verify_jwt = true
+
+[functions.assignment-checks]
+verify_jwt = true
+
+[functions.report-export]
+verify_jwt = true
+
+[functions.alert-engine]
+verify_jwt = false

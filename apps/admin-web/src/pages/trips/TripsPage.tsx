@@ -79,10 +79,27 @@ export default function TripsPage() {
   async function assignVehicleDriver() {
     if (!assigningTrip || !assignVehicle || !assignDriver || !profile) return
     setSaving(true)
+
     const trip = assigningTrip
-    // Build time range from scheduled times or use a 1h default
     const start = trip.scheduled_departure_at ?? new Date().toISOString()
     const end = trip.scheduled_arrival_at ?? new Date(new Date(start).getTime() + 3600000).toISOString()
+
+    // Pre-check conflicts via Edge Function before hitting DB constraint
+    const checkRes = await supabase.functions.invoke('assignment-checks', {
+      body: {
+        vehicle_id: assignVehicle,
+        driver_id: assignDriver,
+        start_time: start,
+        end_time: end,
+        exclude_trip_id: trip.id,
+      },
+    })
+    if (checkRes.error || checkRes.data?.error) {
+      toast.error(checkRes.data?.message ?? checkRes.data?.error ?? checkRes.error?.message ?? 'Assignment conflict')
+      setSaving(false)
+      return
+    }
+
     const during = `[${start},${end}]`
     const { error } = await supabase.from('trip_assignments').upsert({
       company_id: trip.company_id, trip_id: trip.id,
