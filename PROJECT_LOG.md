@@ -68,7 +68,7 @@ packages/ui         — design tokens + GPS status definitions only
 packages/api-client — typed Supabase/Edge Function client for all apps
 packages/tracking-core — platform-neutral GPS buffering/freshness/uploader logic
 packages/config     — shared tsconfig/eslint/prettier presets
-supabase            — config.toml, migrations (0001–0009 skeletons), db/policies, db/seed,
+supabase            — config.toml, migrations (0001–0002 executable SQL; 0003–0009 skeletons), db/policies,
                      db/schedules (pg_cron alert engine), functions (gps-ingest, admin-invitations,
                      trip-events, alert-engine, report-export, assignment-checks), tests/rls, tests/functions
 docs                — requirements/, prd/<module>/, architecture/, decisions/ (ADRs), qa/, runbooks/
@@ -81,6 +81,11 @@ CLAUDE.md, PROJECT_LOG.md, README.md, .npmrc, .nvmrc, .gitignore, pnpm-workspace
 ## 5. Change log
 
 Newest entries at the top of this section. Format: date — what changed — where — why.
+
+### 2026-12-17 — Database foundation written as real SQL; dev Supabase project wired into local env
+- **What:** Replaced the comment skeletons of migrations 0001 and 0002 with executable SQL. 0001 creates: `companies` (tenant root), `company_settings` (GPS freshness/deviation/overdue thresholds per company, consumed later by the freshness function and alert engine), `roles` + `permission_areas` + `role_permissions` seeded with the five PRD roles (Company Owner, Transport Manager, Fleet Manager, HR Admin, Operations Staff) and the ten permission areas with their default grants, `company_members` (unique per user/company, extra and revoked permission arrays, active/suspended status), a last-active-company-owner guard trigger (PRD 2.4), and `invitations` (sha256 token hash only — raw token never stored, expiry sanity check, revoke columns, one open invitation per company+email and per company+mobile, derived status view pending/accepted/expired/revoked). 0002 enables RLS on every table with security-definer helpers `active_member_company_ids()` and `has_company_permission(company, area, action)`, tenant-scoped select/update policies, admin-users-gated membership and invitation policies, hides `token_hash` from client roles via column revoke, and revokes client write grants as defense in depth. Added `supabase/tests/rls/0002_tenant_isolation.sql` as the assertion checklist for ADM-003. Created gitignored `.env` files for admin-web and driver-app pointing at the dev Supabase project (`spwzgehizgzueitbkbni`), added `infra/dev-supabase.md`, and fixed `.gitignore` so `.env.example` files are versioned while real env files stay ignored.
+- **Where:** `supabase/migrations/0001_companies_memberships_roles.sql`, `supabase/migrations/0002_rls_tenant_isolation.sql`, `supabase/tests/rls/`, `apps/*/.env`, `infra/`, repo root `.gitignore`.
+- **Why:** Database foundation is step 2 of the agreed order; tenant isolation (ADM-003) and least privilege must be enforced before any business tables exist. The publishable key is public by design but stays out of git. Migrations were **not yet applied** to the hosted project: running DDL needs the database password or a Supabase access token, never the publishable key; apply via SQL Editor file-by-file or `supabase link` + `db push`.
 
 ### 2026-12-17 — Repository connected to GitHub; this project log created
 - **What:** Created `PROJECT_LOG.md` (this file) as the permanent record of scope, decisions and changes, and added a standing rule to `CLAUDE.md` that every future change must append an entry here in the same session. Initialized git in the repository root, set the remote to `https://github.com/maheshjagzap/corprovia-platform.git` on branch `main`, and committed the scaffold.
@@ -121,7 +126,7 @@ Tracked as ADRs in `docs/decisions/`: trip types and shifts (ADR-001), departure
 ## 8. Next steps (agreed order of work)
 
 1. Foundation: repo, CLAUDE.md, docs, Supabase project — done at the structure level; code-level setup pending.
-2. Database migrations: companies, memberships, invitations, RLS, cross-company tests (0001–0002 become real SQL).
+2. Database migrations: companies, memberships, invitations, RLS, cross-company tests — SQL for 0001–0002 is written; applying it to the hosted dev project is pending (needs the DB password or a Supabase access token, or a manual run in the Supabase SQL Editor).
 3. GPS tables and the `gps-ingest` Edge Function (0006 + function).
 4. Minimal driver-app sending a location + admin-web live map rendering it with truthful freshness (the first vertical slice).
 5. Then vehicles, drivers, routes, trips; then alerts and reports.
@@ -131,5 +136,5 @@ Tracked as ADRs in `docs/decisions/`: trip types and shifts (ADR-001), departure
 
 - Root folder is still named `App`. Renaming to `corprovia` was attempted and deliberately stopped: this session holds the folder open, and a sibling `corprovia` folder with its own `.git`, apps and dependencies already exists (as do `CorpRovia` and `_CorpRovia`). Rename manually with the session closed, or reconcile with the existing `corprovia` repo after choosing the keeper. The git remote name is unaffected.
 - `CorpRovia_Demo_Mobile_App_Specification_v1.0.docx` in `..\_CorpRovia` is a candidate additional module PRD, not yet extracted or scaffolded.
-- All migration files are skeletons (comment headers describing required content); no SQL is written yet.
-- Google Maps keys, Supabase project credentials and CI secrets are not configured yet.
+- Migration files 0003–0009 are still comment skeletons; 0001–0002 are executable SQL pending application to the hosted dev project.
+- Google Maps keys, CI secrets, the service-role key (Edge Functions only) and the database password are not configured yet; the dev project's publishable key is wired only into gitignored `.env` files (`infra/dev-supabase.md` documents how to apply migrations).
