@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './contexts/AuthContext'
 import SignInPage from './pages/auth/SignInPage'
+import ResetPasswordPage from './pages/auth/ResetPasswordPage'
+import AcceptInvitePage from './pages/auth/AcceptInvitePage'
 import AppShell from './components/layout/AppShell'
 import DashboardPage from './pages/dashboard/DashboardPage'
 import VehiclesPage from './pages/vehicles/VehiclesPage'
@@ -37,14 +39,13 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/sign-in" element={
-        session ? <Navigate to="/" replace /> : <SignInPage />
-      } />
-      <Route path="/" element={
-        <RequireAuth>
-          <AppShell />
-        </RequireAuth>
-      }>
+      {/* Public auth routes */}
+      <Route path="/sign-in" element={session ? <Navigate to="/" replace /> : <SignInPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/accept-invite" element={<AcceptInvitePage />} />
+
+      {/* Protected app shell */}
+      <Route path="/" element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
         <Route path="live-tracking" element={<LiveTrackingPage />} />
         <Route path="trips" element={<TripsPage />} />
@@ -57,6 +58,7 @@ export default function App() {
         <Route path="admin-users" element={<AdminUsersPage />} />
         <Route path="settings" element={<CompanySettingsPage />} />
       </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
