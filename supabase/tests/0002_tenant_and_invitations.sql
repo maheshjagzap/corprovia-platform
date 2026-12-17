@@ -23,35 +23,35 @@ declare
   r_owner uuid; r_tm uuid; r_ops uuid;
   m_owner_a uuid; m_admin2 uuid;
 begin
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'owner-a@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'owner-a@corp.test', now())
   returning id into u_owner_a;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'ops@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ops@corp.test', now())
   returning id into u_ops;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'tm@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'tm@corp.test', now())
   returning id into u_tm;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'admin2@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'admin2@corp.test', now())
   returning id into u_admin2;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'suspended@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'suspended@corp.test', now())
   returning id into u_susp;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'outsider@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'outsider@corp.test', now())
   returning id into u_none;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'owner-b@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'owner-b@corp.test', now())
   returning id into u_owner_b;
-  insert into auth.users (id, aud, role, email, email_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'target@corp.test', now())
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'target@corp.test', now())
   returning id into u_verified;
-  insert into auth.users (id, aud, role, email)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', 'target@corp.test')
+  insert into auth.users (id, instance_id, aud, role, email)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'unverified@corp.test')
   returning id into u_unverified;
-  insert into auth.users (id, aud, role, phone, phone_confirmed_at)
-  values (gen_random_uuid(), 'authenticated', 'authenticated', '919999999999', now())
+  insert into auth.users (id, instance_id, aud, role, phone, phone_confirmed_at)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '919999999999', now())
   returning id into u_phone;
 
   insert into public.companies (name) values ('Company A') returning id into c_a;
@@ -82,7 +82,8 @@ begin
     (c_a, 'expired@corp.test',     r_tm, encode(digest('tok_expired', 'sha256'), 'hex'), now() - interval '1 day', m_owner_a),
     (c_a, 'revoked@corp.test',     r_tm, encode(digest('tok_revoked', 'sha256'), 'hex'), now() + interval '1 day', m_owner_a),
     (c_a, 'accepted@corp.test',    r_tm, encode(digest('tok_accepted', 'sha256'), 'hex'), now() + interval '1 day', m_owner_a),
-    (c_a, 'target@corp.test',      r_tm, encode(digest('tok_pending', 'sha256'), 'hex'), now() + interval '1 day', m_owner_a);
+    (c_a, 'target@corp.test',      r_tm, encode(digest('tok_pending', 'sha256'), 'hex'), now() + interval '1 day', m_owner_a),
+    (c_a, 'unverified@corp.test',  r_tm, encode(digest('tok_pending_unv', 'sha256'), 'hex'), now() + interval '1 day', m_owner_a);
   update public.invitations
      set revoked_at = now()
    where token_hash = encode(digest('tok_revoked', 'sha256'), 'hex');
@@ -147,8 +148,8 @@ select is((select count(*) from public.companies where id = (select v::uuid from
 select is((select count(*) from public.company_settings), 1::bigint, 'owner A sees only own settings');
 select is((select count(*) from public.company_members), 5::bigint, 'owner A sees all own-company memberships');
 select is((select count(*) from public.company_members where company_id = (select v::uuid from fix where k = 'c_b')), 0::bigint, 'owner A sees no company B memberships');
-select is((select count(*) from public.invitations), 6::bigint, 'owner A sees only own invitations');
-select is((select count(*) from public.invitations_with_status), 6::bigint, 'status view is RLS-scoped for owner A');
+select is((select count(*) from public.invitations), 7::bigint, 'owner A sees only own invitations');
+select is((select count(*) from public.invitations_with_status), 7::bigint, 'status view is RLS-scoped for owner A');
 select is((select count(*) from public.roles), 5::bigint, 'role templates readable');
 select is((select count(*) from public.permission_areas), 10::bigint, 'permission areas readable');
 select is((select count(*) from public.role_permissions), 37::bigint, 'role permission grants readable');
@@ -287,7 +288,7 @@ select is(
   'verified email that does not match the invitation is rejected');
 
 select is(
-  public.rpc_accept_invitation(encode(digest('tok_pending', 'sha256'), 'hex'),
+  public.rpc_accept_invitation(encode(digest('tok_pending_unv', 'sha256'), 'hex'),
     (select v::uuid from fix where k = 'u_unverified')) ->> 'error',
   'identity_unverified',
   'matching but unconfirmed email cannot accept an invitation');
@@ -361,4 +362,5 @@ select throws_ok(
 -- ================================================================ finish
 select * from finish();
 rollback;
+
 

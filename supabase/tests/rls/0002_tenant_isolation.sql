@@ -1,9 +1,0 @@
--- SUPERSEDED: this checklist is now an executable pgTAP suite.
--- The live tests are in ../0002_tenant_and_invitations.sql, run with `supabase test db`
--- against the local stack (`supabase start`). Every scenario listed in the original
--- checklist (cross-tenant reads/writes, no-membership and suspended visibility, RPC
--- execute denial for anon/authenticated, audit_log and token_hash unreadability,
--- security_invoker view behaviour, last-owner guard, owner-role grant restriction,
--- extra-permission restriction, duplicate/expired/revoked/already-accepted invitations,
--- identity mismatch and unverified identity, relrowsecurity on every public table)
--- is asserted there inside a transaction that rolls back, so no fixture data persists.
