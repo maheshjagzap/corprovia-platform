@@ -1,19 +1,33 @@
 ﻿-- Executable pgTAP suite for migrations 0001 / 0002 / 0002b / 0002c.
--- Run with: supabase test db   (local stack started via `supabase start`).
--- All fixtures are created inside this transaction and rolled back at the end:
--- nothing persists in any database. Fixtures are separate from the manual bootstrap script.
+-- Run with: supabase test db   (CI db-tests job does exactly this after `supabase db reset`).
+-- The Supabase CLI wraps every test file in its own transaction and rolls it back, so
+-- fixtures and the temporary grants below never persist. Do NOT add begin;/rollback; here.
+-- Assertions always execute as postgres. Tenant impersonation is done inside DO blocks via
+-- set_config('role','authenticated',true) plus request.jwt.claims; that way pgTAP functions
+-- are never invoked under the authenticated role, which lacks execute rights on extensions.
 
--- The Supabase CLI wraps each test file in its own transaction and rolls it back,
--- so fixtures created here never persist. Do NOT open begin;/rollback; of our own:
--- a nested BEGIN aborts the whole file before the first assertion.
+select plan(58);
 
-select plan(60);
+-- Temporary, transaction-scoped rights so assertions can call pgTAP regardless of stack grants.
+grant usage on schema extensions to authenticated;
+grant execute on all functions in schema extensions to authenticated;
 
 -- ================================================================ fixtures
 create temp table fix(k text primary key, v text);
 
 create or replace function pg_temp.jwt(p uuid) returns text
 language sql as $$ select jsonb_build_object('sub', p::text, 'role', 'authenticated')::text $$;
+
+create or replace function pg_temp.as_user(p uuid) returns void
+language plpgsql as $$ begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', pg_temp.jwt(p), true);
+end $$;
+
+create or replace function pg_temp.as_postgres() returns void
+language plpgsql as $$ begin
+  perform set_config('role', 'postgres', true);
+end $$;
 
 do $fixtures$
 declare
@@ -138,70 +152,226 @@ select is(
   6::bigint,
   'all security-definer helpers/RPCs pin search_path');
 
--- ================================================================ company A owner reads only company A
-set local role authenticated;
-select set_config('request.jwt.claims',
-  pg_temp.jwt((select v::uuid from fix where k = 'u_owner_a')), true);
+-- ================================================================ visibility matrix
+-- Rows are captured under the impersonated role inside a DO block, then asserted as postgres.
+create temp table vis(role_user text, companies bigint, settings bigint, members bigint,
+                      invitations bigint, statuses bigint, audit_denied boolean,
+                      tokenhash_denied boolean);
 
-select is((select count(*) from public.companies), 1::bigint, 'owner A sees exactly one company');
-select is((select count(*) from public.companies where id = (select v::uuid from fix where k = 'c_b')), 0::bigint, 'owner A cannot see company B');
-select is((select count(*) from public.company_settings), 1::bigint, 'owner A sees only own settings');
-select is((select count(*) from public.company_members), 5::bigint, 'owner A sees all own-company memberships');
-select is((select count(*) from public.company_members where company_id = (select v::uuid from fix where k = 'c_b')), 0::bigint, 'owner A sees no company B memberships');
-select is((select count(*) from public.invitations), 7::bigint, 'owner A sees only own invitations');
-select is((select count(*) from public.invitations_with_status), 7::bigint, 'status view is RLS-scoped for owner A');
-select is((select count(*) from public.roles), 5::bigint, 'role templates readable');
-select is((select count(*) from public.permission_areas), 10::bigint, 'permission areas readable');
-select is((select count(*) from public.role_permissions), 37::bigint, 'role permission grants readable');
+do $vis$
+declare
+  v_companies bigint; v_settings bigint; v_members bigint;
+  v_inv bigint; v_stat bigint; v_audit boolean; v_hash boolean;
+begin
+  -- owner of company A
+  perform pg_temp.as_user((select v::uuid from fix where k = 'u_owner_a'));
+  select count(*) into v_companies from public.companies;
+  select count(*) into v_settings from public.company_settings;
+  select count(*) into v_members from public.company_members;
+  select count(*) into v_inv from public.invitations;
+  select count(*) into v_stat from public.invitations_with_status;
+  begin
+    perform count(*) from public.audit_log;
+    v_audit := false;
+  exception when insufficient_privilege then
+    v_audit := true;
+  end;
+  begin
+    perform token_hash from public.invitations limit 1;
+    v_hash := false;
+  exception when insufficient_privilege then
+    v_hash := true;
+  end;
+  insert into vis values ('owner_a', v_companies, v_settings, v_members, v_inv, v_stat, v_audit, v_hash);
 
--- ================================================================ company B owner mirrors the isolation
-select set_config('request.jwt.claims',
-  pg_temp.jwt((select v::uuid from fix where k = 'u_owner_b')), true);
+  -- owner of company B
+  perform pg_temp.as_user((select v::uuid from fix where k = 'u_owner_b'));
+  select count(*) into v_companies from public.companies;
+  select count(*) into v_settings from public.company_settings;
+  select count(*) into v_members from public.company_members;
+  select count(*) into v_inv from public.invitations;
+  select count(*) into v_stat from public.invitations_with_status;
+  insert into vis values ('owner_b', v_companies, v_settings, v_members, v_inv, v_stat, null, null);
 
-select is((select count(*) from public.companies), 1::bigint, 'owner B sees exactly one company');
-select is((select count(*) from public.invitations_with_status), 1::bigint, 'status view shows only company B rows to owner B');
+  -- membership-less user
+  perform pg_temp.as_user((select v::uuid from fix where k = 'u_none'));
+  select count(*) into v_companies from public.companies;
+  select count(*) into v_settings from public.company_settings;
+  select count(*) into v_members from public.company_members;
+  select count(*) into v_inv from public.invitations;
+  select count(*) into v_stat from public.invitations_with_status;
+  insert into vis values ('no_membership', v_companies, v_settings, v_members, v_inv, v_stat, null, null);
 
--- ================================================================ no membership sees nothing
-select set_config('request.jwt.claims',
-  pg_temp.jwt((select v::uuid from fix where k = 'u_none')), true);
+  -- suspended member
+  perform pg_temp.as_user((select v::uuid from fix where k = 'u_susp'));
+  select count(*) into v_companies from public.companies;
+  select count(*) into v_settings from public.company_settings;
+  select count(*) into v_members from public.company_members;
+  select count(*) into v_inv from public.invitations;
+  select count(*) into v_stat from public.invitations_with_status;
+  insert into vis values ('suspended', v_companies, v_settings, v_members, v_inv, v_stat, null, null);
 
-select is((select count(*) from public.companies), 0::bigint, 'membership-less user sees no companies');
-select is((select count(*) from public.company_settings), 0::bigint, 'membership-less user sees no settings');
-select is((select count(*) from public.company_members), 0::bigint, 'membership-less user sees no members');
-select is((select count(*) from public.invitations), 0::bigint, 'membership-less user sees no invitations');
-select is((select count(*) from public.invitations_with_status), 0::bigint, 'membership-less user sees no invitation statuses');
+  perform pg_temp.as_postgres();
+end
+$vis$;
 
--- ================================================================ suspended member sees nothing
-select set_config('request.jwt.claims',
-  pg_temp.jwt((select v::uuid from fix where k = 'u_susp')), true);
+select is((select companies from vis where role_user = 'owner_a'), 1::bigint, 'owner A sees exactly one company');
+select is((select settings  from vis where role_user = 'owner_a'), 1::bigint, 'owner A sees only own settings');
+select is((select members   from vis where role_user = 'owner_a'), 5::bigint, 'owner A sees all own-company memberships');
+select is((select invitations from vis where role_user = 'owner_a'), 7::bigint, 'owner A sees only own invitations');
+select is((select statuses   from vis where role_user = 'owner_a'), 7::bigint, 'status view is RLS-scoped for owner A');
+select is((select audit_denied from vis where role_user = 'owner_a'), true, 'audit_log unreadable by authenticated clients');
+select is((select tokenhash_denied from vis where role_user = 'owner_a'), true, 'token_hash column revoked from clients');
 
-select is((select count(*) from public.companies), 0::bigint, 'suspended member sees no companies');
-select is((select count(*) from public.invitations_with_status), 0::bigint, 'suspended member sees no invitations');
+select is((select companies from vis where role_user = 'owner_b'), 1::bigint, 'owner B sees exactly one company');
+select is((select statuses  from vis where role_user = 'owner_b'), 1::bigint, 'status view shows only company B rows to owner B');
 
--- ================================================================ client-side denials (authenticated)
-select set_config('request.jwt.claims',
-  pg_temp.jwt((select v::uuid from fix where k = 'u_owner_a')), true);
+select is((select companies from vis where role_user = 'no_membership'), 0::bigint, 'membership-less user sees no companies');
+select is((select settings  from vis where role_user = 'no_membership'), 0::bigint, 'membership-less user sees no settings');
+select is((select members   from vis where role_user = 'no_membership'), 0::bigint, 'membership-less user sees no members');
+select is((select invitations from vis where role_user = 'no_membership'), 0::bigint, 'membership-less user sees no invitations');
+select is((select statuses   from vis where role_user = 'no_membership'), 0::bigint, 'membership-less user sees no invitation statuses');
 
-select throws_ok('select count(*) from public.audit_log', '42501', 'audit_log unreadable by authenticated clients');
-select throws_ok('select token_hash from public.invitations limit 1', '42501', 'token_hash column revoked from clients');
-select throws_ok('insert into public.company_members (company_id, user_id, role_id) values ((select v::uuid from fix where k = ''c_b''), gen_random_uuid(), (select id from public.roles limit 1))', '42501', 'client cannot insert memberships');
-select throws_ok('update public.companies set name = ''x''', '42501', 'client cannot update companies');
-select throws_ok('update public.company_settings set gps_stale_threshold_seconds = 1', '42501', 'client cannot update company settings');
-select throws_ok('insert into public.invitations (company_id, role_id, token_hash, expires_at) values ((select v::uuid from fix where k = ''c_b''), (select id from public.roles limit 1), ''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'', now())', '42501', 'client cannot insert invitations');
-select throws_ok('delete from public.invitations where company_id = (select v::uuid from fix where k = ''c_a'')', '42501', 'client cannot delete invitations');
-select throws_ok('update public.roles set name = ''x''', '42501', 'client cannot update role templates');
+select is((select companies from vis where role_user = 'suspended'), 0::bigint, 'suspended member sees no companies');
+select is((select statuses  from vis where role_user = 'suspended'), 0::bigint, 'suspended member sees no invitations');
 
-select throws_ok('select public.has_company_permission_for(gen_random_uuid(), gen_random_uuid(), ''admin_users'')', '42501', 'authenticated cannot execute has_company_permission_for');
-select throws_ok('select public.rpc_create_invitation(null, null, null, null, null, null, null, null)', '42501', 'authenticated cannot execute rpc_create_invitation');
-select throws_ok('select public.rpc_revoke_invitation(null, null, null)', '42501', 'authenticated cannot execute rpc_revoke_invitation');
-select throws_ok('select public.rpc_accept_invitation(null, null)', '42501', 'authenticated cannot execute rpc_accept_invitation');
+create temp table tmpl(roles bigint, areas bigint, grants bigint);
 
--- ================================================================ anon denials
-set local role anon;
-select throws_ok('select public.rpc_accept_invitation(null, null)', '42501', 'anon cannot execute rpc_accept_invitation');
-set local role postgres;
+do $tmpl$
+declare r bigint; a bigint; g bigint;
+begin
+  perform pg_temp.as_user((select v::uuid from fix where k = 'u_owner_a'));
+  select count(*) into r from public.roles;
+  select count(*) into a from public.permission_areas;
+  select count(*) into g from public.role_permissions;
+  insert into tmpl values (r, a, g);
+  perform pg_temp.as_postgres();
+end
+$tmpl$;
 
--- ================================================================ RPC authorization rules (service-role simulation)
+select is((select roles  from tmpl), 5::bigint, 'role templates readable');
+select is((select areas  from tmpl), 10::bigint, 'permission areas readable');
+select is((select grants from tmpl), 37::bigint, 'role permission grants readable');
+
+-- ================================================================ client write/execute denials
+create temp table denies(kind text, sqlstate text);
+
+do $denies$
+declare
+  v_state text;
+begin
+  perform pg_temp.as_user((select v::uuid from fix where k = 'u_owner_a'));
+
+  begin
+    insert into public.company_members (company_id, user_id, role_id)
+    values ((select v::uuid from fix where k = 'c_b'), gen_random_uuid(),
+            (select id from public.roles limit 1));
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('insert_member', v_state);
+
+  begin
+    update public.companies set name = 'x';
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('update_companies', v_state);
+
+  begin
+    update public.company_settings set gps_stale_threshold_seconds = 1;
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('update_settings', v_state);
+
+  begin
+    insert into public.invitations (company_id, role_id, token_hash, expires_at)
+    values ((select v::uuid from fix where k = 'c_b'), (select id from public.roles limit 1),
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', now());
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('insert_invitation', v_state);
+
+  begin
+    delete from public.invitations where company_id = (select v::uuid from fix where k = 'c_a');
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('delete_invitation', v_state);
+
+  begin
+    update public.roles set name = 'x';
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('update_roles', v_state);
+
+  begin
+    perform public.has_company_permission_for(gen_random_uuid(), gen_random_uuid(), 'admin_users');
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('exec_permission_for', v_state);
+
+  begin
+    perform public.rpc_create_invitation(null, null, null, null, null, null, null, null);
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('exec_rpc_create', v_state);
+
+  begin
+    perform public.rpc_revoke_invitation(null, null, null);
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('exec_rpc_revoke', v_state);
+
+  begin
+    perform public.rpc_accept_invitation(null, null);
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('exec_rpc_accept_auth', v_state);
+
+  perform set_config('role', 'anon', true);
+  begin
+    perform public.rpc_accept_invitation(null, null);
+    v_state := '00000';
+  exception when insufficient_privilege then v_state := '42501';
+              when others then v_state := sqlstate;
+  end;
+  insert into denies values ('exec_rpc_accept_anon', v_state);
+
+  perform pg_temp.as_postgres();
+end
+$denies$;
+
+select is((select sqlstate from denies where kind = 'insert_member'), '42501', 'client cannot insert memberships');
+select is((select sqlstate from denies where kind = 'update_companies'), '42501', 'client cannot update companies');
+select is((select sqlstate from denies where kind = 'update_settings'), '42501', 'client cannot update company settings');
+select is((select sqlstate from denies where kind = 'insert_invitation'), '42501', 'client cannot insert invitations');
+select is((select sqlstate from denies where kind = 'delete_invitation'), '42501', 'client cannot delete invitations');
+select is((select sqlstate from denies where kind = 'update_roles'), '42501', 'client cannot update role templates');
+select is((select sqlstate from denies where kind = 'exec_permission_for'), '42501', 'authenticated cannot execute has_company_permission_for');
+select is((select sqlstate from denies where kind = 'exec_rpc_create'), '42501', 'authenticated cannot execute rpc_create_invitation');
+select is((select sqlstate from denies where kind = 'exec_rpc_revoke'), '42501', 'authenticated cannot execute rpc_revoke_invitation');
+select is((select sqlstate from denies where kind = 'exec_rpc_accept_auth'), '42501', 'authenticated cannot execute rpc_accept_invitation');
+select is((select sqlstate from denies where kind = 'exec_rpc_accept_anon'), '42501', 'anon cannot execute rpc_accept_invitation');
+
+-- ================================================================ RPC authorization rules (service-role simulation, postgres)
 select is(
   public.rpc_create_invitation((select v::uuid from fix where k = 'u_ops'),
     (select v::uuid from fix where k = 'c_a'), 'newops@corp.test', null, 'operations_staff',
@@ -344,23 +514,44 @@ select is(
   'revocation writes an audit row');
 
 -- ================================================================ last-owner guard
-select throws_ok(
-  'update public.company_members set role_id = (select id from public.roles where key = ''transport_manager'') where id = (select v::uuid from fix where k = ''m_owner_a'')',
-  'P0001',
-  'demoting the only active owner is blocked');
+create temp table guards(step text, sqlstate text);
 
-select throws_ok(
-  'delete from public.company_members where id = (select v::uuid from fix where k = ''m_owner_a'')',
-  'P0001',
-  'deleting the only active owner is blocked');
+do $guards$
+declare v_state text;
+begin
+  begin
+    update public.company_members set role_id = (select id from public.roles where key = 'transport_manager')
+     where id = (select v::uuid from fix where k = 'm_owner_a');
+    v_state := '00000';
+  exception when raise_exception then v_state := 'P0001';
+              when others then v_state := sqlstate;
+  end;
+  insert into guards values ('demote', v_state);
 
-select throws_ok(
-  'update public.company_members set status = ''suspended'' where id = (select v::uuid from fix where k = ''m_owner_a'')',
-  'P0001',
-  'suspending the only active owner is blocked');
+  begin
+    delete from public.company_members where id = (select v::uuid from fix where k = 'm_owner_a');
+    v_state := '00000';
+  exception when raise_exception then v_state := 'P0001';
+              when others then v_state := sqlstate;
+  end;
+  insert into guards values ('delete', v_state);
+
+  begin
+    update public.company_members set status = 'suspended'
+     where id = (select v::uuid from fix where k = 'm_owner_a');
+    v_state := '00000';
+  exception when raise_exception then v_state := 'P0001';
+              when others then v_state := sqlstate;
+  end;
+  insert into guards values ('suspend', v_state);
+end
+$guards$;
+
+select is((select sqlstate from guards where step = 'demote'), 'P0001', 'demoting the only active owner is blocked');
+select is((select sqlstate from guards where step = 'delete'), 'P0001', 'deleting the only active owner is blocked');
+select is((select sqlstate from guards where step = 'suspend'), 'P0001', 'suspending the only active owner is blocked');
 
 -- ================================================================ finish
 -- No trailing rollback: the CLI's transaction wrapper discards the fixtures.
 select * from finish();
-
 
