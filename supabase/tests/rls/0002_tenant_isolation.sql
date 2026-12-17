@@ -1,29 +1,9 @@
--- RLS regression test skeleton for migrations 0001–0002.
--- Run against the local Supabase stack (or a CI Postgres seeded with the auth schema).
---
--- Procedure:
---   1. Seed two companies (A, B) with distinct owners: members_A, members_B.
---   2. Impersonate an authenticated user via:
---        set local role authenticated;
---        set local request.jwt.claims = '{"sub":"<user-a-uuid>","role":"authenticated"}';
---   3. Assert every expectation below; any failure blocks the release (ADM-003).
---
--- Required assertions:
---   * companies visible to user A: exactly company A; never company B.
---   * company_members visible to user A: only company A rows.
---   * invitations visible to user A: only company A rows; token_hash must not be selectable.
---   * user A cannot update company B settings even with company_settings permission on A.
---   * user A cannot insert/update/delete memberships or invitations of company B.
---   * role template tables are readable but not writable by authenticated users.
---   * demoting/suspending the only active company owner raises the guard exception.
---   * a second identical open invitation for the same company+email is rejected by the unique index.
---
--- Placeholder harness (fill with the seeded fixture ids when the test runner lands):
--- do $$
--- begin
---   -- set local role authenticated; set local request.jwt.claims := '{"sub":"USER_A"}';
---   -- if exists (select 1 from public.companies where id = COMPANY_B) then
---   --   raise exception 'ADM-003 violated: cross-tenant company read';
---   -- end if;
---   null;
--- end $$;
+-- SUPERSEDED: this checklist is now an executable pgTAP suite.
+-- The live tests are in ../0002_tenant_and_invitations.sql, run with `supabase test db`
+-- against the local stack (`supabase start`). Every scenario listed in the original
+-- checklist (cross-tenant reads/writes, no-membership and suspended visibility, RPC
+-- execute denial for anon/authenticated, audit_log and token_hash unreadability,
+-- security_invoker view behaviour, last-owner guard, owner-role grant restriction,
+-- extra-permission restriction, duplicate/expired/revoked/already-accepted invitations,
+-- identity mismatch and unverified identity, relrowsecurity on every public table)
+-- is asserted there inside a transaction that rolls back, so no fixture data persists.

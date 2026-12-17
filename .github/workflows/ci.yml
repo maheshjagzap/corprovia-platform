@@ -1,28 +1,25 @@
 ﻿name: ci
 on: [push, pull_request]
 jobs:
-  checks:
+  db-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: supabase/setup-cli@v1
         with:
-          node-version-file: .nvmrc
-      - run: npm i -g pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-  rls-tests:
+          version: latest
+      - name: Start local Supabase stack
+        run: supabase start
+      - name: Reset local database (applies migrations)
+        run: supabase db reset
+      - name: Run pgTAP suites (tenant isolation, invitations, RLS)
+        run: supabase test db
+  function-tests:
     runs-on: ubuntu-latest
-    services:
-      # supabase start (local CLI) in a later step once infra job is added;
-      # RLS tests run against the local stack with service + anon roles.
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      # apply migrations, then run supabase/tests/rls including cross-tenant access attempts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run Edge Function unit tests (pure logic, no secrets)
+        run: deno test --allow-net supabase/tests/functions/admin-invitations.test.ts

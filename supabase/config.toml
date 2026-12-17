@@ -16,3 +16,10 @@ additional_redirect_urls = ["https://localhost:5173/**"]
 
 [realtime]
 enabled = true
+
+# verify_jwt stays true: the platform validates the Authorization user JWT before the handler
+# runs, and publishable keys travel on the apikey header, which verify_jwt does not inspect —
+# no conflict with the new sb_publishable_ key regime. The handler additionally performs its
+# own auth.getUser verification, so the platform check is defense in depth, not the only gate.
+[functions.admin-invitations]
+verify_jwt = true

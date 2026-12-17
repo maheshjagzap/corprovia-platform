@@ -24,5 +24,21 @@ Monorepo for a multi-tenant corporate transport platform. Apps: admin-web (React
 
 - pnpm install (uses .npmrc node-linker=hoisted for Expo compatibility)
 - pnpm lint / pnpm typecheck
-- pnpm test:rls (cross-tenant RLS attempts)
+- supabase test db (pgTAP suites in supabase/tests; run against the local stack)
+- deno test --allow-net supabase/tests/functions/admin-invitations.test.ts
 - scripts/seed-dev-company creates the dev test company and first Company Admin
+
+## Standing decision — Company Admin only for now
+
+- We build ONLY the Company Admin module at this stage. There is no Platform Owner console yet: build no Platform Owner UI, screens or Edge Functions.
+- Companies and the FIRST Company Owner are created manually by the operator via scripts/bootstrap-first-company (Step 4), run from the operator's terminal with git-ignored env values. This invitation bypass exists only for the first owner; every additional admin joins through the invitation flow.
+- Keep the schema ready for a later platform-level role: tenant roots stay in companies, membership/permission tables are role-template driven, and nothing hard-codes an assumption that exactly one role tier exists. No hacks that block adding a platform role later.
+
+## Supabase free-plan constraints
+
+- 500 MB database, 500k Edge Function invocations/month, no automated backups, no branching, project pauses after 1 week idle.
+- GPS ingest must therefore be a validated Postgres RPC or batched uploads — never one Edge Function invocation per GPS point.
+- GPS history retention in dev is short: 7 days with an automatic purge.
+- Test locally first (`supabase start`, `supabase db reset`, `supabase test db`); push to the hosted project only when tests pass.
+- Dev maps use Leaflet/OpenStreetMap instead of paid map tiles; OTP testing uses Supabase dev phone numbers.
+- Edge Function environment: SUPABASE_* variables (SUPABASE_URL, SUPABASE_SECRET_KEYS and the legacy SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY) are injected by the platform and their prefix is reserved — never instruct anyone to set SUPABASE_-prefixed function secrets. The raw invitation token is never stored, logged, echoed in errors or written to audit details.

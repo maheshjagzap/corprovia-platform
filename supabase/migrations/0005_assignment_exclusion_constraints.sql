@@ -1,1 +1,5 @@
-﻿-- Exclusion constraints USING gist on (vehicle_id, during) and (driver_id, during) with tstzrange so overlapping assignments are impossible at the DB level (ADM-010), plus eligibility checks.
+﻿-- Overlap constraints for ADM-010. Prerequisites created in 0001: extension btree_gist; this migration creates the trips/assignments tables' time-range column (during tstzrange).
+-- Constraints are PARTIAL exclusions so cancelled trips release their window:
+--   exclude using gist (vehicle_id with =, during with &&) where (status not in ('cancelled'))
+--   exclude using gist (driver_id  with =, during with &&) where (status not in ('cancelled'))
+-- Also add eligibility checks (active vehicle/driver) at assignment time.
