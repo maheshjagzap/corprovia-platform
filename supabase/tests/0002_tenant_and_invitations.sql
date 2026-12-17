@@ -5,7 +5,9 @@
 
 begin;
 
-create extension if not exists pgtap;
+-- pgTAP itself is provisioned by the Supabase CLI for `test db` (extensions schema);
+-- creating it here would fail because the local stack only allows the extensions schema.
+set search_path to public, extensions;
 
 select plan(60);
 
