@@ -1,0 +1,1 @@
+﻿-- Exclusion constraints USING gist on (vehicle_id, during) and (driver_id, during) with tstzrange so overlapping assignments are impossible at the DB level (ADM-010), plus eligibility checks.

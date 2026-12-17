@@ -1,0 +1,1 @@
+﻿Core experience: full-screen map, clustering, filters, vehicle list synced with map selection both ways, vehicle detail panel (vehicle, driver, trip, location, movement, schedule, progress, actions), GPS freshness states (live/delayed/stale/unavailable).

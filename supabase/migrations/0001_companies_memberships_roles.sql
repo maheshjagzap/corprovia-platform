@@ -1,0 +1,1 @@
+﻿-- Companies (tenants), admin memberships, roles, permission grants, invitations (single-use, time-limited, revocable, status pending/accepted/expired/revoked).

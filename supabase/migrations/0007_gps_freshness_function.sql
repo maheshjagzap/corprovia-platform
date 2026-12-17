@@ -1,0 +1,1 @@
+﻿-- Server-side freshness function/view computing Live / Delayed update / Stale / Unavailable from thresholds stored in company settings (not hard-coded), consumed by web and mobile.

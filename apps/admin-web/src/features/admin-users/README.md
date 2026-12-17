@@ -1,0 +1,1 @@
+﻿Invitations (secure single-use time-limited tokens, status pending/accepted/expired/revoked), roles as permission templates (Company Owner, Transport Manager, Fleet Manager, HR Admin, Operations Staff), custom permissions, suspend/revoke access.

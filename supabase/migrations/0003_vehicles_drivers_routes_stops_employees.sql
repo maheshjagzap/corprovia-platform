@@ -1,0 +1,1 @@
+﻿-- Fleet domain: vehicles (registration unique per company, bus/cab, capacity, active), drivers, versioned routes/stops with coordinates and planned timings, employee transport roster.

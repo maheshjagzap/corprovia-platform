@@ -1,0 +1,1 @@
+﻿Route shells matching PRD section 3.1 navigation: overview, live-tracking, trips, vehicles, drivers, routes-stops, employees, reports, alerts, admin-users, company-settings, auth. Keep pages thin; logic lives in features.

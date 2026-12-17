@@ -1,0 +1,1 @@
+﻿Reports: daily trips, departure/arrival punctuality, vehicle utilization, route performance, GPS availability, route deviation, trip history. CSV export with tenant and permission checks; distinguish missing data from zero.

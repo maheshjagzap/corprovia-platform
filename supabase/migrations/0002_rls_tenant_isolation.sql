@@ -1,0 +1,1 @@
+﻿-- RLS policies for every tenant-owned table created in 0001; membership/permission helpers; cross-tenant tests live in tests/rls.

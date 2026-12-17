@@ -1,0 +1,1 @@
+﻿-- Alerts: type, severity, tenant, trip/vehicle refs, status, ack/resolve notes; dedupe keys and cooldown windows.

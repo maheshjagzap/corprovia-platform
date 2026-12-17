@@ -1,0 +1,1 @@
+﻿-- Trips (lifecycle status + independent delay flag), vehicle/driver assignments, scheduled vs actual departure/arrival columns with event source/actor, cancellation reason.

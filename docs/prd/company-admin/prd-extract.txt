@@ -1,0 +1,708 @@
+﻿CORPROVIA
+Company Admin Module
+Complete Product Requirements & Functional Specification
+Production V1  |  Web + Android + iOS
+Version 1.0  •  16 December 2026Implementation reference for the CorpRovia development team
+
+Document control
+Field
+Details
+Product
+CorpRovia — Intelligent Corporate Employee Transportation Management
+Document
+Company Admin Module — Product Requirements & Functional Specification
+Version
+1.0 — Production V1 baseline
+Platforms
+Admin Web + Admin Mobile (Android and iOS)
+Primary objective
+Reliable live GPS visibility of buses and cabs, plus daily departure, trip-progress and arrival monitoring.
+Audience
+Product owner, designers, frontend/mobile developers, backend/database developers and QA.
+
+How to use this document
+This document defines the Company Admin module's product scope, expected behavior, workflows and acceptance criteria. It is a functional baseline, not a final database schema or a complete technical architecture. Implementation must preserve these requirements.
+Build shared tenant, identity, permissions and GPS foundations for all roles before implementing screens. Admin is the first complete business-facing module, but its data model must also support the later Driver, Employee and Platform Owner modules.
+1. Product vision and scope
+1.1 What CorpRovia is
+CorpRovia is a multi-tenant SaaS platform for corporate employee transportation. Companies use it to monitor buses and cabs, understand where vehicles are during active trips, see whether daily services departed and arrived on time, and manage the operational information needed to make tracking meaningful.
+1.2 Main product objective
+The main purpose of CorpRovia is to track company transportation vehicles and make daily operations visible. The live map and GPS tracking experience is the centre of the Admin application—not a minor dashboard widget.
+Show buses and cabs on a live map with their current or most recently received GPS position.
+Show each vehicle's current trip, assigned driver, route and operational status.
+Show scheduled and actual departure/arrival times and identify delays.
+Allow Admins to inspect a vehicle, route, trip and location history.
+Clearly distinguish live, delayed, stale and unavailable GPS data.
+Support daily transport operations without becoming a fleet-accounting or payroll product.
+1.3 V1 scope
+Included in V1
+Excluded from V1
+Live bus and cab GPS tracking
+Fuel management and fuel-card reconciliation
+Live fleet map and vehicle detail panel
+Vehicle expenses and accounting
+Vehicle, driver and route records required for tracking
+Driver salary, payroll and payroll attendance
+Daily trip schedules and assignments
+Vendor accounting and vendor payments
+Scheduled vs actual departure/arrival monitoring
+Full workshop/maintenance management
+Trip history, GPS history and operational reports
+Procurement and asset depreciation
+Delay, stale-GPS and route-deviation alerts
+Freight, delivery and unrelated logistics
+Company Admin invitations and permissions
+Full Platform Owner console as part of Admin module
+
+1.4 Product principles
+Map-first: the live map is the primary operational workspace.
+Truthful status: never imply a vehicle is live when its last GPS update is stale.
+Operational clarity: scheduled times and actual events must be shown separately.
+Tenant isolation: a company can access only its own records.
+Least privilege: Admins can perform only actions allowed by their role and permissions.
+Reliable under poor connectivity: GPS collection must buffer and retry safely.
+Privacy-aware: collect location during authorized operational tracking windows, not unrestricted off-duty surveillance.
+2. Admin users, onboarding and permissions
+2.1 Company onboarding
+The CorpRovia Platform Owner creates a company tenant and provisions its first authorized Company Admin by invitation to an email address or mobile number. The invitee accepts, verifies their identity and completes account setup. The first Company Admin can then invite additional Admin users belonging to the same company.
+Platform Owner creates the company and sends the first Admin invitation.
+Invited Admin verifies the invited email/mobile identity and completes account setup.
+System creates the user's membership in the correct company with the assigned initial role.
+First Admin configures company profile, timezone and operational basics.
+Authorized Company Admin invites additional Admins using email or mobile number.
+Inviter assigns an available role and any permitted custom permissions.
+Invitee accepts; access is granted only after invitation and identity validation.
+A Company Admin cannot create a new tenant or grant Platform Owner privileges. Company invitations must be tenant-scoped and permission-checked.
+2.2 Roles
+Role
+Responsibilities
+Suggested access
+Company Owner
+Company configuration, Admin access and operational oversight.
+Full company-level access; manage Admins, roles and settings.
+Transport Manager
+Daily transport operations, schedules, routes and performance.
+Manage trips, routes, schedules, vehicles, drivers and reports.
+Fleet Manager
+Vehicle and driver operational records and availability.
+Manage vehicle/driver records and assignments; view tracking/trips.
+HR Admin
+Employee transport information and employee-related assignments.
+Manage transport profiles and relevant assignments; restricted fleet access by default.
+Operations Staff
+Monitor daily movements and handle exceptions.
+View live map/trips; perform explicitly granted operational actions.
+
+Roles are permission templates. Support permission-based authorization so the Company Owner can grant or restrict specific capabilities where appropriate. Hiding a UI button is not security; enforce permissions in database policies and trusted backend operations.
+2.3 Permission areas
+Area
+Example actions
+Live tracking
+View map, current location, location history and trip playback.
+Vehicles
+View, create, edit, deactivate and assign vehicles.
+Drivers
+View, create, edit, deactivate and associate drivers with trips.
+Routes/stops
+Create, edit, reorder and deactivate routes/stops.
+Trips/schedules
+Create, edit, assign, start/mark events, cancel and complete trips.
+Employees
+Maintain minimum transport-related employee information and assignments.
+Reports
+View and export reports.
+Alerts
+View, acknowledge and resolve alerts; configure recipients if authorized.
+Admin users
+Invite, assign roles, change permissions and suspend/revoke access.
+Company settings
+View/edit company profile, timezone and operating preferences.
+
+2.4 Invitation and account rules
+Invitation tokens must be secure, single-use, time-limited and tied to the intended email/mobile identity.
+Invitations can be revoked; status is visible as pending, accepted, expired or revoked.
+Prevent duplicate active memberships for the same user/company unless explicitly supported.
+A Company Owner cannot grant Platform Owner privileges.
+Each company must retain at least one active Company Owner or have a controlled recovery process.
+Audit invitations, role changes, permission changes and membership suspension.
+3. Information architecture
+3.1 Web navigation
+Navigation
+Purpose
+Overview
+Operational summary, map preview, trip status and critical alerts.
+Live Tracking
+Full-screen map, vehicle list, filters, live status and selected-vehicle details.
+Trips
+Daily trip board, schedules, assignments, lifecycle and history.
+Vehicles
+Bus/cab records, identifiers, capacity and operational availability.
+Drivers
+Driver profiles, permitted contact details, status and assignments.
+Routes & Stops
+Route definitions, stop sequence, planned timings and map representation.
+Employees
+Employee transport profiles and assignments, limited to V1 needs.
+Reports
+Trip, punctuality, utilization and GPS/exception reports.
+Alerts
+Delayed trips, stale GPS, route deviations and operational exceptions.
+Admin Users
+Invitations, roles, permissions and access status.
+Company Settings
+Company details, timezone, operating preferences and notifications.
+
+3.2 Mobile navigation
+Mobile supports essential operations and monitoring. Advanced bulk management, large data tables, detailed report configuration and complex route planning are web-first.
+Home / Overview
+Live Map
+Trips
+Vehicles
+Alerts
+More: Drivers, Routes, Employees, limited Reports, Admin Users (permission-dependent) and Settings
+3.3 Responsive behavior
+Mobile is not a compressed desktop screen. Use touch-friendly controls, concise detail panels, map/list switching and resilient network behavior. Web remains the primary environment for detailed administration.
+4. Map-first Admin dashboard
+4.1 Dashboard purpose
+The first screen after sign-in should answer: What is happening with our transport right now? Admins should see fleet status, identify exceptions and move directly to the relevant vehicle or trip.
+4.2 Dashboard components
+Component
+Required behavior
+Live map preview
+Show active/recently tracked buses and cabs; selecting a marker opens vehicle/trip details.
+Fleet summary
+Total active fleet, vehicles on trips, stopped/idle, completed and stale/unavailable GPS.
+Trip status summary
+Scheduled, awaiting departure, in progress, delayed, arrived/completed and cancelled trips.
+Departure/arrival timeline
+Planned and actual departure/arrival events with delay/early variance.
+Critical alerts
+Delayed trips, stale GPS, route deviations and missing events.
+Filters
+Date, shift, vehicle type, route, status and branch where configured.
+Quick actions
+Open map, manage trips, vehicles or alerts according to permissions.
+
+4.3 Metric definitions
+Metric
+Definition
+Total fleet
+Count of non-deactivated vehicles belonging to the company.
+On trip
+Vehicles assigned to trips whose lifecycle is in progress.
+Not departed
+Trips scheduled in the selected window with no valid departure event.
+Delayed departure
+Actual departure later than scheduled departure by configured threshold.
+Delayed arrival
+Actual arrival later than expected arrival by configured threshold.
+GPS stale
+Last accepted GPS update is older than the freshness threshold for the tracking state.
+GPS unavailable
+No valid location for the tracking session or location service is unavailable.
+Completed trips
+Trips with a valid arrival/completion event and completed status.
+
+Metrics use the company's timezone and selected date/shift. Clicking a metric opens the corresponding filtered list or map. Production metrics must come from live application data, not hard-coded demo values.
+5. Live GPS tracking and map
+5.1 Core experience
+Live tracking is the most important Admin capability. The map is a daily operations console. It must show where vehicles are, which trip they are performing, whether tracking is current and whether the trip is on schedule.
+5.2 Map requirements
+Display buses and cabs with distinct, accessible vehicle-type markers.
+Show heading/direction when reliable heading data is available.
+Cluster markers at lower zoom levels and expand clusters on selection.
+Provide zoom, recenter, fit-visible-vehicles and map/list controls.
+Filter by bus/cab, route, driver, trip status, GPS status and branch where relevant.
+Synchronize the vehicle list and map selection in both directions.
+Show selected vehicle details without leaving the map.
+Show assigned route, route line, stops and trip progress for active trips.
+Clearly distinguish current positions from last-known positions.
+Provide loading, empty, permission, network and map-provider error states.
+5.3 Vehicle detail panel
+Field
+Information
+Vehicle
+Registration/fleet number, type, make/model if captured, capacity and status.
+Driver
+Assigned driver name and permitted contact/action details.
+Trip
+Trip reference, route, shift, start/end locations and lifecycle status.
+Location
+Latest coordinates, map position, last update time and GPS freshness.
+Movement
+Moving/stopped/unknown based on recent telemetry; speed and heading if available.
+Schedule
+Scheduled departure/arrival, actual events and expected arrival if calculated.
+Progress
+Current/nearest stop, next stop, route progress and deviation status.
+Actions
+Open trip, view history, focus map, contact driver if permitted, acknowledge alert.
+
+5.4 GPS update cadence and processing
+Current planning assumption: target GPS update interval is every 30 seconds during an eligible active tracking session. This is a target cadence, not a guarantee that every device/network delivers a point exactly every 30 seconds.
+Driver mobile app obtains location using device GPS/location services subject to OS permissions, battery and network conditions.
+App sends timestamped location updates to the secure backend during an authorized active tracking session.
+Backend validates identity, company, vehicle, trip/session association, timestamps and coordinate ranges.
+Latest accepted position is available for map display; history is stored separately.
+If connectivity is lost, the app buffers a bounded number of points locally and retries safely.
+Buffered points retain original capture timestamps and must not be shown as live positions.
+UI always shows Last updated and a freshness state.
+5.5 GPS freshness states
+State
+Illustrative rule
+UI treatment
+Live
+Recent valid update within expected interval plus tolerance.
+Normal marker and last-update time.
+Delayed update
+Later than expected but within a short grace period.
+Warning indicator and explicit age.
+Stale
+No update beyond configured stale threshold.
+Muted/warning marker; label as last known location.
+Unavailable
+No valid point, permission disabled, GPS unavailable or session not started.
+Do not claim live; show reason if known.
+
+Thresholds are finalized during field testing. Never label a point live simply because a coordinate is saved.
+5.6 Route deviation and stop monitoring
+Compare received locations with assigned route using a configurable corridor/tolerance to avoid noisy GPS-drift alerts.
+Support stop arrival/departure events using geofence/radius logic and dwell-time safeguards.
+Display next stop and stop sequence where route data exists.
+Generate route-deviation alerts only after configured tolerance and persistence rules are met.
+Allow authorized users to acknowledge/resolve alerts and record notes.
+Retain GPS event and alert history for audit and analysis.
+5.7 Privacy and retention
+Tracking must be transparent and purpose-limited. Driver app should clearly communicate when a tracking session is active. Tracking should normally start for an authorized trip/duty session and stop when it ends, subject to approved operational rules. Define retention for detailed GPS points, summarized trip paths and audit records before production. Restrict precise historical-location access by role and log access.
+6. Trips, daily departures and arrivals
+6.1 Trip lifecycle
+Status
+Meaning
+Draft
+Being prepared; not operationally confirmed.
+Scheduled
+Planned departure, route and required assignments are defined.
+Assigned
+Valid vehicle and driver assigned; conflicts checked.
+Awaiting departure
+Trip is due but actual departure is not recorded.
+In progress
+Trip started through an authorized driver action or approved event.
+Delayed
+A schedule threshold has been exceeded; preferably an independent flag.
+Arrived
+Arrival at defined destination recorded.
+Completed
+Required completion checks satisfied; trip closed for normal editing.
+Cancelled
+Cancelled by authorized user with reason and audit record.
+
+Implementation may use a primary lifecycle status plus independent delay/GPS flags. Avoid contradictory combinations such as cancelled and completed.
+6.2 Daily trip board
+Group trips by date, shift, route or departure window.
+Show scheduled departure, actual departure, expected/scheduled arrival and actual arrival.
+Show vehicle, driver, route, trip status and GPS status.
+Filter by bus/cab, route, driver, shift, status and exceptions.
+Highlight trips not departed by scheduled time.
+Highlight stale/unavailable GPS for trips expected to be tracking.
+Open the live map directly for an in-progress trip.
+Provide searchable history for completed and cancelled trips.
+6.3 Departure and arrival event rules
+Scheduled times are planning values; actual times are operational events. Store them separately. Actual departure/arrival may be recorded by driver action, validated geofence event or authorized Admin correction according to the agreed policy. Manual corrections capture actor, time, previous value and reason.
+Do not overwrite scheduled times with actual times. Preserve event source (driver, geofence/system or Admin), event timestamp, received timestamp and audit metadata.
+6.4 Assignment conflict rules
+A vehicle cannot be assigned to overlapping trips where operationally impossible.
+A driver cannot be assigned to overlapping trips.
+Vehicle capacity cannot be exceeded when employee assignments are managed.
+Only active/eligible vehicles and drivers can be assigned.
+Assignment changes after trip start are restricted and audited.
+Trip cancellation requires permission and a reason.
+Completed trip facts are protected from casual editing; corrections require elevated permission and audit history.
+7. Vehicle, driver, route and employee records
+7.1 Vehicles
+Vehicle records identify buses/cabs and associate them with trips. V1 fields should be limited to operationally necessary data.
+Vehicle ID and tenant/company ID
+Registration number or fleet identifier (unique within company as appropriate)
+Vehicle type: bus or cab
+Make/model and colour (optional)
+Capacity where relevant
+Active/inactive status and availability
+Default/current driver association if used
+Tracking source/device association if required
+Created/updated timestamps and audit metadata
+7.2 Drivers
+Driver ID and tenant ID
+Name and permitted contact information
+Operational status
+License/verification metadata only if needed for safe assignment
+Associated app user account when Driver app is enabled
+Current/recent vehicle and trip assignment
+Created/updated timestamps and audit metadata
+Collect sensitive identity documents and personal information only when necessary, store securely and expose only to roles with a legitimate need.
+7.3 Routes and stops
+Route name/code, direction/type and active status
+Origin/destination and ordered stops
+Stop name, coordinates/address and sequence number
+Planned arrival/departure time per stop where needed
+Route polyline/map geometry where supported
+Estimated duration/distance if available from approved mapping service
+Version/effective-date handling so edits do not corrupt historical trip interpretation
+7.4 Employees and transport assignments
+Employee management is supporting functionality, not a full HR system. Capture only information needed to associate employees with routes, stops, shifts or trips.
+Employee reference/ID and tenant ID
+Name and minimum contact details required
+Active/inactive transport eligibility
+Assigned route/stop/shift where applicable
+Trip/roster relationship
+Optional pickup/drop-off instructions with privacy controls
+8. Alerts and notifications
+Alert
+Trigger example
+Admin response
+Departure overdue
+Scheduled departure plus grace period passes without departure event.
+Check readiness, contact operator and record resolution.
+Arrival overdue
+Expected arrival plus threshold passes.
+Inspect tracking and determine delay or missing data.
+GPS stale
+No accepted update within freshness threshold during active session.
+Check driver/device/network; treat coordinate as last known.
+GPS unavailable
+Tracking expected but no valid location available.
+Investigate permissions, GPS or session state.
+Route deviation
+Vehicle persists outside route corridor beyond tolerance.
+Review map and contact driver if needed.
+Unassigned trip
+Trip approaches departure without valid assignment.
+Assign eligible resources.
+Assignment conflict
+Proposed assignment overlaps another trip.
+Resolve before confirming.
+Missing event
+Required departure/arrival event not recorded in time.
+Review event history; correct only with authorization.
+
+8.1 Channels and alert management
+V1 can provide in-app and push notifications for important events. Email may be used for administrative events. SMS is optional and should be added only where explicitly required. Every alert has type, severity, tenant, related trip/vehicle, creation time and status. Support acknowledgement/resolution notes, deduplication, cooldowns and alert history.
+9. Reports and operational analytics
+Report
+Core information
+Daily trip report
+Trips for selected date with route, vehicle, driver, status and event times.
+Departure punctuality
+Scheduled vs actual departure and delay duration.
+Arrival punctuality
+Expected/scheduled vs actual arrival and delay duration.
+Vehicle utilization
+Trips and active operating time by vehicle over a period.
+Route performance
+Trip count, punctuality and recurring delay patterns by route.
+GPS availability
+Tracking sessions, update freshness, missing points and data gaps.
+Route deviation
+Deviation alerts, duration, route and resolution.
+Trip history
+Searchable completed/cancelled trips with retained map path.
+
+Use company timezone and explicit date ranges.
+Filter by vehicle type, vehicle, driver, route, shift and status where applicable.
+Distinguish missing data from zero values.
+Allow CSV export for authorized users; process large exports securely.
+Apply tenant isolation and export permissions.
+Do not present GPS-derived estimates as verified actual events unless source/confidence is identified.
+10. Web and mobile feature expectations
+10.1 Web — primary administration workspace
+Full live map with synchronized vehicle list and detail panel.
+Advanced trip board with sorting, filtering and date/shift views.
+Vehicle, driver, route and employee transport record management.
+Route/stop creation and editing with map interaction.
+Admin invitations and permission management.
+Detailed reports, filters and exports.
+Validated bulk operations/imports only where included in the approved V1 plan.
+Company settings and operational configuration.
+10.2 Mobile — essential operational capability
+View live map and current fleet status.
+Search/filter vehicles and open vehicle/trip details.
+View daily trips and scheduled/actual departure and arrival.
+View and acknowledge operational alerts.
+Perform essential permitted actions and update simple operational records.
+Receive push notifications for important events.
+Use mobile-friendly forms for simple record changes where appropriate.
+Keep advanced bulk management, complex route planning and detailed report configuration web-first.
+10.3 Mobile quality
+Support small screens, safe areas, touch targets, poor connectivity, clear offline indicators, retry behavior and secure session handling. Test map performance and battery use on representative Android and iOS devices.
+11. UI/UX requirements
+11.1 Visual direction
+Use a reliable enterprise operations style: clean, map-forward, information-dense without clutter, consistent and responsive. Share a design system across web and mobile while adapting layouts to each platform.
+11.2 Required UI states
+Loading/skeleton states for map, lists, trip board and detail panels.
+Empty states when no vehicles, routes or trips have been configured.
+No-active-trips state that still allows fleet and historical viewing.
+No-GPS-data state with an explanation rather than a blank map.
+Stale-GPS state with last update time and last-known label.
+Network disconnected/reconnecting state.
+Permission denied/insufficient role state.
+Field-level validation errors.
+Save success/failure feedback and safe retry behavior.
+Confirmation for destructive or high-impact actions.
+11.3 Accessibility
+Use readable contrast, non-colour-only status indicators, keyboard-accessible web controls, screen-reader labels, consistent date/time formatting and clear timezone behavior. Provide a synchronized list alternative so essential vehicle information is not available only through map markers.
+12. Supabase and data requirements
+12.1 Preferred platform direction
+Current preferred architecture: React + TypeScript for Admin web; Expo/React Native + TypeScript for mobile; Supabase for PostgreSQL, Auth, Row Level Security, Realtime, Storage, Edge Functions and scheduled/database functions; Google Maps Platform for mapping. Confirm detailed architecture, quotas and costs before production.
+12.2 Core data domains
+Domain
+Purpose
+Tenant/company
+Company profile, timezone, operating settings and lifecycle.
+Membership/permissions
+Admin users, roles, permissions, invitations and membership status.
+Vehicles
+Bus/cab identity, type, capacity, availability and tenant ownership.
+Drivers
+Driver profile, app identity association and operational status.
+Routes/stops
+Ordered route geometry, stop coordinates and planned timings.
+Trips/assignments
+Trip schedule, lifecycle, vehicle/driver assignment and event timestamps.
+GPS sessions
+Session start/end, linked trip/vehicle/driver and tracking state.
+GPS latest position
+Fast lookup of latest accepted position for map rendering.
+GPS history
+Append-oriented location points with capture/receive timestamps.
+Alerts/notifications
+Alert events, recipients, acknowledgement and resolution.
+Employee transport roster
+Minimum employee and route/stop/shift association data.
+Audit log
+Actor, action, entity, time, changes and reason.
+
+12.3 GPS data design
+Separate latest vehicle position from append-oriented location history.
+Do not store an entire GPS stream in one JSON column or overwrite one record as the only history.
+Location records should include tenant, vehicle, tracking session, optional trip, latitude, longitude, accuracy, speed, heading, captured_at and received_at as appropriate.
+Validate coordinate ranges, timestamp plausibility, session ownership and duplicate/replayed submissions.
+Index latest position by tenant/vehicle and history by vehicle/session/time.
+Plan partitioning, retention and archival as GPS volume grows.
+Use transactions or trusted backend functions for critical state transitions and assignment checks.
+12.4 Tenant isolation and security
+Every tenant-owned business record has an unambiguous company/tenant relationship.
+RLS enforces tenant isolation for reads and writes.
+Never expose Supabase service-role credentials in web/mobile clients.
+Use trusted Edge Functions or secure backend execution for privileged operations.
+Validate membership, role and permission for every sensitive operation.
+Never trust a client-supplied tenant ID or role without server-side validation.
+Use private storage buckets and short-lived signed access for private documents.
+Audit role changes, invitations, trip corrections, manual events and sensitive exports.
+12.5 Realtime, migrations and environments
+Use realtime delivery for map position changes and operational status where useful, but recover safely from disconnects and reconcile with authoritative database state. Bound subscriptions by tenant and relevant filters. Version-control schema changes as migrations. Maintain separate development, staging and production environments with separate credentials and API keys. Test RLS and migrations before production.
+13. Integrations
+Integration
+Purpose
+Key considerations
+Google Maps Platform
+Map display, geocoding and optional routing/ETA.
+Restrict keys by platform/API; monitor quotas/billing; protect server secrets.
+Device GPS / OS services
+Collect driver-device location.
+Background permissions, battery, accuracy, OS policy and transparency.
+Supabase
+Database, Auth, RLS, realtime, storage and functions.
+Tenant isolation, secret management, quotas, backups and migrations.
+Firebase Cloud Messaging
+Push notifications to Android/iOS.
+Token lifecycle, notification permissions and delivery failures.
+Email provider
+Admin invitations and selected email notifications.
+Verified sender, bounce handling and secure invitation links.
+SMS provider (optional)
+OTP or critical SMS if required.
+Usage charges, consent and delivery reliability.
+
+GPS coordinates originate from the phone; a separate paid GPS hardware/API is not inherently required for the basic phone-based tracking model. Do not make trip monitoring depend entirely on a third-party ETA service; show unavailable/estimated states when external services fail.
+14. Non-functional requirements
+Area
+Requirement
+Reliability
+Map and trip board recover from network interruptions and show freshness clearly.
+Security
+Tenant isolation, least privilege, secure authentication, protected secrets and audit trails.
+Performance
+Common views load promptly for expected V1 fleet sizes; map subscriptions and history queries are bounded/indexed.
+Scalability
+GPS ingestion/history design supports growth beyond the initial customer and 15 vehicles.
+Availability
+Define production availability, backup, recovery objectives and incident handling before launch.
+Data integrity
+Prevent overlapping assignments, invalid transitions and duplicate event processing.
+Observability
+Capture app errors, GPS ingestion failures, tracking health and backend performance.
+Privacy
+Purpose-limited tracking, role-controlled location history, notices and retention controls.
+Compatibility
+Agree supported Android/iOS versions and modern desktop browsers; maintain a tested matrix.
+Accessibility
+Keyboard and assistive-technology support for core web workflows.
+
+15. End-to-end workflows
+15.1 First-time Company Admin setup
+Admin receives invitation and opens secure invitation link.
+Admin verifies invited email/mobile and creates or links an account.
+System creates company membership with assigned initial role.
+Admin completes company profile, timezone and operating settings.
+Admin adds vehicles, drivers, routes and stops.
+Admin invites other Company Admins and assigns least-privilege roles.
+Admin creates daily schedules/trips and assigns eligible vehicles and drivers.
+15.2 Monitor a live vehicle
+Admin opens Live Tracking and selects date/status filters.
+Map loads only the company's permitted vehicle positions and freshness states.
+Admin selects a marker or vehicle list item.
+Detail panel shows vehicle, driver, trip, route, last GPS update and schedule.
+New GPS points update the map and last-update time.
+If points stop, status changes to stale/unavailable instead of appearing live.
+Admin opens trip timeline/history and reviews related alerts.
+15.3 Daily departure and arrival
+Admin opens daily trip board for company timezone/date/shift.
+System lists scheduled trips and assigned vehicle/driver.
+Board highlights trips approaching departure and overdue trips without departure event.
+Valid departure event is recorded separately from scheduled time.
+GPS position and route progress are visible during trip.
+Arrival is recorded through configured driver/geofence/Admin event mechanism.
+Trip completes and appears in history and punctuality reports.
+15.4 Invite another Admin
+Authorized Admin opens Admin Users and enters email or mobile.
+Admin selects an available role and permitted extra permissions.
+System checks inviter authority and creates a tenant-scoped, time-limited invitation.
+Invitee verifies identity and accepts.
+Membership becomes active with assigned permissions.
+Invitation and permission changes are audit logged.
+16. Validation and exceptional cases
+Vehicle/driver inactive when assignment is attempted.
+Vehicle/driver already has an overlapping trip.
+Trip is missing required route, schedule, vehicle or driver.
+GPS point is malformed, out of coordinate bounds, stale, duplicated or tied to an invalid session.
+Driver device loses location permission or OS background execution is restricted.
+Network outage causes delayed GPS delivery or duplicate retries.
+Map provider is unavailable or quota/billing limits are reached.
+Invitation expires, is revoked or is accepted by an unintended identity.
+Admin attempts action outside role or tenant.
+Trip is edited after it has started or completed.
+Geofence event is inaccurate due to GPS drift or urban-canyon conditions.
+For every failure, show a clear explanation, preserve data integrity, log diagnostics without exposing secrets and provide a safe recovery path. Do not silently discard operational events.
+17. Audit and data governance
+Record actor, tenant, action, entity, timestamp and relevant before/after values for sensitive changes.
+Audit invitations, role/permission changes and membership suspension.
+Audit trip creation, assignment changes, cancellations and manual departure/arrival corrections.
+Audit GPS session start/stop and tracking configuration changes.
+Restrict audit-log access to authorized roles.
+Define retention/deletion rules for employee details, GPS history, trip history and logs.
+Correct inaccurate data through a controlled process without erasing original audit history.
+18. Admin V1 acceptance criteria
+ID
+Acceptance criterion
+ADM-001
+Invited first Company Admin can accept invitation and access only the correct tenant.
+ADM-002
+Authorized Admin can invite additional users within the same tenant and assign permitted roles.
+ADM-003
+A user cannot access another company's data through UI, API or direct database access.
+ADM-004
+Dashboard metrics derive from live application data, not static demo records.
+ADM-005
+Live Tracking displays bus/cab positions with explicit last-update/freshness state.
+ADM-006
+Selecting a vehicle opens the correct vehicle, driver and trip details.
+ADM-007
+Latest position is stored separately from historical GPS points.
+ADM-008
+GPS/network interruption is visible as stale/unavailable; old coordinates are never labelled live.
+ADM-009
+Daily trip board displays scheduled and actual departure/arrival separately.
+ADM-010
+Overlapping driver/vehicle assignments are blocked or handled through a defined authorized resolution.
+ADM-011
+Authorized users can view trip and GPS history according to permissions/retention.
+ADM-012
+Configured alerts are generated for overdue departure, stale GPS and enabled exceptions.
+ADM-013
+Mobile Admin can view tracking, trip status and alerts and perform approved essential actions.
+ADM-014
+Advanced management/reporting is usable on web and not forced into cramped mobile layouts.
+ADM-015
+Sensitive operations are audited and protected by backend role checks.
+ADM-016
+Loading, empty, error, offline and permission-denied states exist for core screens.
+
+19. Recommended implementation sequence
+Step
+Workstream
+Exit condition
+1
+Confirm product rules and architecture
+Trip lifecycle, tracking windows, event sources, tenant model and permissions agreed.
+2
+Database and security foundation
+Tenant schema, Auth membership, RLS, migrations and audit foundation tested.
+3
+GPS ingestion foundation
+Secure location ingestion, validation, latest position, history and session model working.
+4
+Map/live tracking vertical slice
+Real test device sends GPS; authorized Admin sees it on map with freshness.
+5
+Vehicle, driver, route and stop management
+Records can be created and linked to tracking/trips.
+6
+Trip scheduling and lifecycle
+Daily trip board, assignments, departure/arrival and conflict checks work.
+7
+Admin web completion
+Dashboard, alerts, reports, permissions and responsive workflows complete.
+8
+Admin mobile completion
+Essential monitoring and operational actions work on Android/iOS.
+9
+Integration and production hardening
+Field GPS, security, performance, backups, observability and release checks pass.
+
+The first technical proof should be a real GPS vertical slice: a physical mobile device sends a location during a test tracking session, the backend validates and stores it, and an authorized Admin sees the correct vehicle on the map with a truthful freshness indicator. This validates the product's main promise early.
+20. Dependencies and scope boundaries
+Related module
+Admin dependency / interaction
+Driver App
+Supplies GPS updates, tracking session signals and driver-originated trip events such as departure/arrival where configured.
+Employee App
+May consume assigned trip/route/vehicle information and employee-facing status; detailed requirements are separate.
+Platform Owner Console
+Creates company tenant and provisions first Company Admin; full platform operations are specified separately.
+Shared backend/database
+Provides tenant, identity, permissions, trips, routes, vehicles, drivers, GPS, alerts and audit data.
+
+20.1 Explicit exclusions
+Do not expand Company Admin V1 into a general fleet ERP. Fuel, expense management, payroll, vendor accounting, procurement, maintenance accounting and unrelated logistics workflows are excluded unless separately approved.
+20.2 Decisions to finalize before implementation
+Exact trip types and shift patterns: one-way, return, multiple shifts and ad hoc cab trips.
+Whether departure/arrival is driver-confirmed, geofence-detected, Admin-corrected or a combination.
+GPS tracking start/stop policy and treatment of trips beyond planned duty windows.
+GPS history retention duration and archival/export requirements.
+Route-deviation thresholds, stop geofence radius and dwell-time rules.
+Expected maximum fleet size, concurrent tracked vehicles and map refresh/latency targets.
+Whether employee roster management is included in the first Admin delivery or integrated later.
+Which roles may see driver phone numbers, employee contact details and precise historical GPS.
+21. Definition of done
+Admin uses real authenticated tenant data; no production screen depends on hard-coded demo records.
+Live map, GPS freshness and vehicle detail workflow works end-to-end with real device locations.
+Scheduled and actual departure/arrival events are stored and displayed distinctly.
+Admin invitations, roles and tenant boundaries are enforced by the backend.
+Core workflows have automated tests and documented manual QA scenarios.
+RLS and permission tests include attempts to access another tenant's data.
+Driver background tracking is tested on representative physical Android and iOS devices.
+GPS failure, offline buffering, reconnect and duplicate-event handling are tested.
+Production monitoring, backups, error reporting, retention and support procedures are documented.
+All V1 acceptance criteria in Section 18 pass.
+Final product direction
+CorpRovia Admin is a map-first transportation operations console. Its primary job is to give a company reliable visibility into where its buses and cabs are, what trips they are performing, when they departed, whether they are delayed and when they arrived. Vehicle/driver records, routes, schedules, alerts and reports support that central promise. Fuel, expenses, payroll and vendor-finance functionality are outside V1.
+

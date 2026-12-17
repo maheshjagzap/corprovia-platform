@@ -1,0 +1,1 @@
+﻿-- pg_cron schedule invoking the alert engine on an operations interval: overdue departures/arrivals, stale/unavailable GPS during active sessions, route deviation persistence, unassigned trips approaching departure. Dedupe/cooldown handled by alert table keys.

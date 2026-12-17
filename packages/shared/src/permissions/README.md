@@ -1,0 +1,1 @@
+﻿Permission areas from PRD 2.3: live tracking, vehicles, drivers, routes/stops, trips/schedules, employees, reports, alerts, admin users, company settings. Enforced server-side; UI gating is convenience only.

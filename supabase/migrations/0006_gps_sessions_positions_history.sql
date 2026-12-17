@@ -1,0 +1,1 @@
+﻿-- gps_sessions (start/end, trip/vehicle/driver linkage), vehicle_positions (latest accepted point per vehicle, indexed tenant/vehicle), gps_points history (append-only: tenant, session, lat, lon, accuracy, speed, heading, captured_at, received_at; indexed vehicle/session/time; partition-ready).

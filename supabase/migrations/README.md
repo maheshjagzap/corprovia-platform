@@ -1,0 +1,1 @@
+﻿Ordered SQL migrations: tenancy + membership/permissions first, then vehicles/drivers/routes/trips, gps sessions/latest/history, alerts, audit log. GPS history is append-oriented and indexed by tenant/vehicle/session/time.
