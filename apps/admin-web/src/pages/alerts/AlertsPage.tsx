@@ -22,7 +22,7 @@ const ALERT_TYPE_LABELS: Record<string, string> = {
 }
 
 export default function AlertsPage() {
-  const { profile, hasPermission } = useAuth()
+  const { profile, hasPermission, demoMode } = useAuth()
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<'open' | 'acknowledged' | 'resolved' | 'all'>('open')
@@ -36,6 +36,7 @@ export default function AlertsPage() {
   useEffect(() => {
     if (profile) {
       load()
+      if (demoMode) return
       // Realtime subscription so new alerts appear without manual refresh
       const channel = supabase.channel('alerts-realtime')
         .on('postgres_changes', {

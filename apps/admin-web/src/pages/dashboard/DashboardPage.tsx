@@ -34,7 +34,7 @@ interface TripTimeline {
 }
 
 export default function DashboardPage() {
-  const { profile } = useAuth()
+  const { profile, demoMode } = useAuth()
   const navigate = useNavigate()
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null)
   const [timeline, setTimeline] = useState<TripTimeline[]>([])
@@ -43,6 +43,32 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!profile) return
+    if (demoMode) {
+      setMetrics({
+        totalVehicles: 18,
+        activeVehicles: 14,
+        activeTrips: 6,
+        completedTripsToday: 9,
+        delayedTrips: 2,
+        openAlerts: 4,
+        criticalAlerts: 1,
+        livePositions: 13,
+        stalePositions: 2,
+      })
+      const now = new Date()
+      const at = (hours: number, minutes: number) => {
+        const value = new Date(now)
+        value.setHours(hours, minutes, 0, 0)
+        return value.toISOString()
+      }
+      setTimeline([
+        { id: 'demo-1', route_name: 'Route 101 - North', shift_name: 'Morning Shift', status: 'in_progress', scheduled_departure_at: at(8, 0), scheduled_arrival_at: at(9, 30), actual_departure_at: at(8, 4), actual_arrival_at: null, is_delayed: true, vehicle_registration: 'MH 12 AB 1234', driver_name: 'Rajesh Kumar' },
+        { id: 'demo-2', route_name: 'Route 204 - East', shift_name: 'Morning Shift', status: 'completed', scheduled_departure_at: at(7, 30), scheduled_arrival_at: at(8, 45), actual_departure_at: at(7, 28), actual_arrival_at: at(8, 43), is_delayed: false, vehicle_registration: 'MH 12 CD 5678', driver_name: 'Anita Patil' },
+        { id: 'demo-3', route_name: 'Route 305 - West', shift_name: 'Evening Shift', status: 'awaiting_departure', scheduled_departure_at: at(18, 0), scheduled_arrival_at: at(19, 20), actual_departure_at: null, actual_arrival_at: null, is_delayed: false, vehicle_registration: 'MH 12 EF 9012', driver_name: 'Vijay Singh' },
+      ])
+      setLoading(false)
+      return
+    }
     fetchAll()
     const interval = setInterval(fetchAll, 30_000)
     return () => clearInterval(interval)

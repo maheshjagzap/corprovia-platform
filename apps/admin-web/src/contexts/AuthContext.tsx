@@ -14,6 +14,7 @@ interface AuthContextValue {
   user: User | null
   profile: MemberProfile | null
   loading: boolean
+  demoMode: boolean
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   hasPermission: (area: string, action?: 'view' | 'manage') => boolean
@@ -21,12 +22,41 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+
+const demoProfile: MemberProfile = {
+  member: {
+    id: '00000000-0000-4000-8000-000000000001',
+    company_id: '00000000-0000-4000-8000-000000000002',
+    role_id: '00000000-0000-4000-8000-000000000003',
+    user_id: '00000000-0000-4000-8000-000000000004',
+    status: 'active',
+    extra_permissions: [],
+    revoked_permissions: [],
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  },
+  role: {
+    id: '00000000-0000-4000-8000-000000000003',
+    key: 'company_owner',
+    name: 'Company Admin',
+    description: 'Demo company administrator',
+  },
+  company: {
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'Demo Transport Company',
+    timezone: 'Asia/Kolkata',
+    status: 'active',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+  },
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [user, setUser] = useState<User | null>(null)
-  const [profile, setProfile] = useState<MemberProfile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [profile, setProfile] = useState<MemberProfile | null>(DEMO_MODE ? demoProfile : null)
+  const [loading, setLoading] = useState(!DEMO_MODE)
   // permission cache: area -> actions[]
   const [permCache, setPermCache] = useState<Record<string, string[]>>({})
 
@@ -81,6 +111,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, loadProfile])
 
   useEffect(() => {
+    if (DEMO_MODE) {
+      setLoading(false)
+      return
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setUser(session?.user ?? null)
@@ -112,12 +147,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const signOut = async () => {
+    if (DEMO_MODE) return
     await supabase.auth.signOut()
     setProfile(null)
     setPermCache({})
   }
 
   const hasPermission = (area: string, action: 'view' | 'manage' = 'view') => {
+    if (DEMO_MODE) return true
     if (!profile) return false
     // Company owners always have everything
     if (profile.role.key === 'company_owner') return true
@@ -128,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, loading, signIn, signOut, hasPermission, refreshProfile }}>
+    <AuthContext.Provider value={{ session, user, profile, loading, demoMode: DEMO_MODE, signIn, signOut, hasPermission, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   )

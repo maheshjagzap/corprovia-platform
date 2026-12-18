@@ -2,7 +2,7 @@ import { LogOut, Building2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function TopBar() {
-  const { user, profile, signOut } = useAuth()
+  const { user, profile, signOut, demoMode } = useAuth()
 
   return (
     <header className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0">
@@ -13,8 +13,8 @@ export default function TopBar() {
 
       <div className="flex items-center gap-4">
         <div className="text-sm text-right">
-          <p className="font-medium text-gray-800">{user?.email}</p>
-          <p className="text-xs text-gray-400 capitalize">{profile?.role.name ?? ''}</p>
+          <p className="font-medium text-gray-800">{demoMode ? 'Demo Administrator' : user?.email}</p>
+          <p className="text-xs text-gray-400 capitalize">{demoMode ? 'Demo mode' : profile?.role.name ?? ''}</p>
         </div>
         <button
           onClick={signOut}

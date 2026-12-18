@@ -53,7 +53,7 @@ const FRESHNESS_LABEL = {
 }
 
 export default function LiveTrackingPage() {
-  const { profile } = useAuth()
+  const { profile, demoMode } = useAuth()
   const mapRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<any>(null)
   const markersRef = useRef<Map<string, any>>(new Map())
@@ -170,7 +170,7 @@ export default function LiveTrackingPage() {
   }, [profile, loadVehicles])
 
   useEffect(() => {
-    if (!profile) return
+    if (!profile || demoMode) return
     const channel = supabase.channel('vehicle-positions-live')
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'vehicle_positions',

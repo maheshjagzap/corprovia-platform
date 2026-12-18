@@ -18,9 +18,9 @@ import CompanySettingsPage from './pages/settings/CompanySettingsPage'
 import LoadingSpinner from './components/ui/LoadingSpinner'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { session, loading, profile } = useAuth()
+  const { session, loading, profile, demoMode } = useAuth()
   if (loading) return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>
-  if (!session) return <Navigate to="/sign-in" replace />
+  if (!session && !demoMode) return <Navigate to="/sign-in" replace />
   if (!profile) return (
     <div className="flex h-full items-center justify-center flex-col gap-3 text-gray-500">
       <LoadingSpinner size="lg" />
@@ -31,7 +31,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { session, loading } = useAuth()
+  const { session, loading, demoMode } = useAuth()
 
   if (loading) {
     return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>
@@ -40,7 +40,7 @@ export default function App() {
   return (
     <Routes>
       {/* Public auth routes */}
-      <Route path="/sign-in" element={session ? <Navigate to="/" replace /> : <SignInPage />} />
+      <Route path="/sign-in" element={session || demoMode ? <Navigate to="/" replace /> : <SignInPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
 
