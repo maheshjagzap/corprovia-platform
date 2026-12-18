@@ -43,6 +43,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const { data: userData, error: userErr } = await admin.auth.getUser(authHeader.slice(7));
   if (userErr || !userData?.user) return json(401, { error: "invalid_token" });
+  const userId = userData.user.id;
 
   let body: Record<string, unknown>;
   try {
@@ -56,51 +57,73 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const startTime = typeof body.start_time === "string" ? body.start_time : null;
   const endTime = typeof body.end_time === "string" ? body.end_time : null;
   const excludeTripId = typeof body.exclude_trip_id === "string" ? body.exclude_trip_id : null;
+  const requestedCompanyId = typeof body.company_id === "string" ? body.company_id : null;
 
   if (!vehicleId || !driverId || !startTime || !endTime) {
     return json(400, { error: "vehicle_id, driver_id, start_time and end_time required" });
   }
 
-  // Verify caller is a member with trips manage permission
-  const { data: member } = await admin
-    .from("company_members")
-    .select("company_id, role_id")
-    .eq("user_id", userData.user.id)
-    .eq("status", "active")
-    .maybeSingle();
+  const reqStart = Date.parse(startTime);
+  const reqEnd = Date.parse(endTime);
+  if (Number.isNaN(reqStart) || Number.isNaN(reqEnd) || reqEnd <= reqStart) {
+    return json(400, {
+      error: "invalid_time_window",
+      message: "Scheduled arrival must be after scheduled departure.",
+    });
+  }
 
-  if (!member) return json(403, { error: "no_active_membership" });
+  let companyId = requestedCompanyId;
+  if (!companyId && excludeTripId) {
+    const { data: tripRow } = await admin.from("trips").select("company_id").eq("id", excludeTripId).maybeSingle();
+    companyId = tripRow?.company_id ?? null;
+  }
+  if (!companyId) {
+    const { data: member } = await admin
+      .from("company_members")
+      .select("company_id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .limit(1)
+      .maybeSingle();
+    companyId = member?.company_id ?? null;
+  }
+
+  if (!companyId) return json(403, { error: "no_active_membership" });
+
+  const { data: canManageTrips } = await admin.rpc("has_company_permission_for", {
+    p_user: userId,
+    p_company: companyId,
+    p_area: "trips",
+    p_action: "manage",
+  });
+  if (!canManageTrips) return json(403, { error: "permission_denied" });
 
   const conflicts: Array<{ resource: string; conflict_trip_id: string; during: string }> = [];
 
-  // Check vehicle conflicts
   const { data: vehicleConflicts } = await admin
     .from("trip_assignments")
     .select("trip_id, during")
+    .eq("company_id", companyId)
     .eq("vehicle_id", vehicleId)
     .eq("status", "active")
     .neq("trip_id", excludeTripId ?? "00000000-0000-0000-0000-000000000000");
 
   for (const a of vehicleConflicts ?? []) {
-    // Simple overlap check: [start, end] overlaps [aStart, aEnd]
     const during = a.during as string;
-    // Parse tstzrange: "[2024-01-01T00:00:00+00,2024-01-01T01:00:00+00)"
     const match = during.match(/[\[\(](.+),(.+)[\]\)]/);
     if (match) {
-      const aStart = new Date(match[1].trim()).getTime();
-      const aEnd = new Date(match[2].trim()).getTime();
-      const reqStart = new Date(startTime).getTime();
-      const reqEnd = new Date(endTime).getTime();
+      const aStart = new Date(match[1].replace(/"/g, "").trim()).getTime();
+      const aEnd = new Date(match[2].replace(/"/g, "").trim()).getTime();
       if (reqStart < aEnd && reqEnd > aStart) {
         conflicts.push({ resource: "vehicle", conflict_trip_id: a.trip_id, during: a.during as string });
       }
     }
   }
 
-  // Check driver conflicts
   const { data: driverConflicts } = await admin
     .from("trip_assignments")
     .select("trip_id, during")
+    .eq("company_id", companyId)
     .eq("driver_id", driverId)
     .eq("status", "active")
     .neq("trip_id", excludeTripId ?? "00000000-0000-0000-0000-000000000000");
@@ -109,24 +132,35 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const during = a.during as string;
     const match = during.match(/[\[\(](.+),(.+)[\]\)]/);
     if (match) {
-      const aStart = new Date(match[1].trim()).getTime();
-      const aEnd = new Date(match[2].trim()).getTime();
-      const reqStart = new Date(startTime).getTime();
-      const reqEnd = new Date(endTime).getTime();
+      const aStart = new Date(match[1].replace(/"/g, "").trim()).getTime();
+      const aEnd = new Date(match[2].replace(/"/g, "").trim()).getTime();
       if (reqStart < aEnd && reqEnd > aStart) {
         conflicts.push({ resource: "driver", conflict_trip_id: a.trip_id, during: a.during as string });
       }
     }
   }
 
-  // Check vehicle and driver eligibility
-  const { data: vehicle } = await admin.from("vehicles").select("status, registration").eq("id", vehicleId).eq("company_id", (member as any).company_id).maybeSingle();
-  const { data: driver } = await admin.from("drivers").select("status, name").eq("id", driverId).eq("company_id", (member as any).company_id).maybeSingle();
+  const { data: vehicle } = await admin
+    .from("vehicles")
+    .select("status, registration")
+    .eq("id", vehicleId)
+    .eq("company_id", companyId)
+    .maybeSingle();
+  const { data: driver } = await admin
+    .from("drivers")
+    .select("status, name")
+    .eq("id", driverId)
+    .eq("company_id", companyId)
+    .maybeSingle();
 
   if (!vehicle) return json(404, { error: "vehicle_not_found_in_company" });
   if (!driver) return json(404, { error: "driver_not_found_in_company" });
-  if (vehicle.status !== "active") return json(409, { error: "vehicle_not_active", status: vehicle.status });
-  if (driver.status !== "active") return json(409, { error: "driver_not_active", status: driver.status });
+  if (vehicle.status !== "active") {
+    return json(409, { error: "vehicle_not_active", message: `Vehicle is ${vehicle.status}, not active.` });
+  }
+  if (driver.status !== "active") {
+    return json(409, { error: "driver_not_active", message: `Driver is ${driver.status}, not active.` });
+  }
 
   if (conflicts.length > 0) {
     return json(409, {

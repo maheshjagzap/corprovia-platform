@@ -83,11 +83,76 @@ const demoAlerts = [
   { id: '70000000-0000-4000-8000-000000000002', company_id: companyId, vehicle_id: demoVehicles[2].id, trip_id: demoTrips[2].id, alert_type: 'gps_stale', severity: 'warning', title: 'GPS delayed', message: 'Route 305 position needs attention', status: 'open', dedupe_key: 'demo-gps-delayed', metadata: {}, created_at: iso(0.4), updated_at: iso(0.3) },
 ]
 
+const demoFleetFreshness = [
+  {
+    company_id: companyId,
+    vehicle_id: demoVehicles[0].id,
+    registration: demoVehicles[0].registration,
+    fleet_number: demoVehicles[0].fleet_number,
+    vehicle_type: demoVehicles[0].vehicle_type,
+    vehicle_status: demoVehicles[0].status,
+    last_captured_at: demoPositions[0].captured_at,
+    last_received_at: demoPositions[0].received_at,
+    is_backfilled: false,
+    latitude: demoPositions[0].latitude,
+    longitude: demoPositions[0].longitude,
+    speed_kmh: demoPositions[0].speed_kmh,
+    heading_degrees: demoPositions[0].heading_degrees,
+    current_trip_id: demoTrips[0].id,
+    age_seconds: 36,
+    gps_live_tolerance_seconds: 90,
+    gps_delayed_grace_seconds: 120,
+    gps_stale_threshold_seconds: 300,
+    freshness_state: 'live',
+  },
+  {
+    company_id: companyId,
+    vehicle_id: demoVehicles[1].id,
+    registration: demoVehicles[1].registration,
+    fleet_number: demoVehicles[1].fleet_number,
+    vehicle_type: demoVehicles[1].vehicle_type,
+    vehicle_status: demoVehicles[1].status,
+    last_captured_at: demoPositions[1].captured_at,
+    last_received_at: demoPositions[1].received_at,
+    is_backfilled: false,
+    latitude: demoPositions[1].latitude,
+    longitude: demoPositions[1].longitude,
+    speed_kmh: demoPositions[1].speed_kmh,
+    heading_degrees: demoPositions[1].heading_degrees,
+    current_trip_id: demoTrips[1].id,
+    age_seconds: 72,
+    gps_live_tolerance_seconds: 90,
+    gps_delayed_grace_seconds: 120,
+    gps_stale_threshold_seconds: 300,
+    freshness_state: 'live',
+  },
+]
+
+const demoPermissionAreas = [
+  { code: 'live_tracking', name: 'Live tracking' },
+  { code: 'vehicles', name: 'Vehicles' },
+  { code: 'drivers', name: 'Drivers' },
+  { code: 'routes_stops', name: 'Routes and stops' },
+  { code: 'trips', name: 'Trips and schedules' },
+  { code: 'employees', name: 'Employees' },
+  { code: 'reports', name: 'Reports' },
+  { code: 'alerts', name: 'Alerts' },
+  { code: 'admin_users', name: 'Admin users' },
+  { code: 'company_settings', name: 'Company settings' },
+]
+
 const demoFetch: typeof fetch = async (input, init) => {
   const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
   if (!url.pathname.startsWith('/rest/v1/') && !url.pathname.includes('/functions/v1/')) {
     return fetch(input, init)
+  }
+
+  if (url.pathname.includes('/functions/v1/admin-members')) {
+    return new Response(JSON.stringify({ members: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
   }
 
   if (method !== 'GET') {
@@ -109,17 +174,22 @@ const demoFetch: typeof fetch = async (input, init) => {
       ? new Headers(init.headers).get('accept') ?? ''
       : ''
     payload = accept.includes('application/vnd.pgrst.object+json')
-      ? { ...demoTrips[0], trip_assignments: [{ vehicles: { registration: demoVehicles[0].registration, fleet_number: demoVehicles[0].fleet_number }, drivers: { name: demoDrivers[0].name, phone: demoDrivers[0].phone } }] }
+      ? { ...demoTrips[0], trip_assignments: { vehicles: { registration: demoVehicles[0].registration, fleet_number: demoVehicles[0].fleet_number }, drivers: { name: demoDrivers[0].name, phone: demoDrivers[0].phone } } }
       : demoTrips
   }
   if (table === 'trip_assignments') payload = [
     { vehicle_id: demoVehicles[0].id, trip_id: demoTrips[0].id, status: 'active', drivers: { name: demoDrivers[0].name, phone: demoDrivers[0].phone }, trips: { status: demoTrips[0].status, scheduled_departure_at: demoTrips[0].scheduled_departure_at, scheduled_arrival_at: demoTrips[0].scheduled_arrival_at, routes: { name: demoRoutes[0].name } } },
   ]
   if (table === 'trip_events') payload = []
+  if (table === 'trip_employees') payload = []
+  if (table === 'cab_requests') payload = []
+  if (table === 'pooling_proposals') payload = []
   if (table === 'vehicle_positions') payload = demoPositions
+  if (table === 'fleet_freshness') payload = demoFleetFreshness
   if (table === 'gps_points') payload = []
   if (table === 'alerts') payload = demoAlerts
   if (table === 'notification_preferences') payload = []
+  if (table === 'permission_areas') payload = demoPermissionAreas
   if (table === 'roles') payload = [{ id: '90000000-0000-4000-8000-000000000001', key: 'company_owner', name: 'Company Admin', description: 'Demo company administrator' }]
   if (table === 'company_members') payload = []
   if (table === 'invitations_with_status') payload = []

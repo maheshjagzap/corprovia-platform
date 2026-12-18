@@ -18,15 +18,32 @@ import CompanySettingsPage from './pages/settings/CompanySettingsPage'
 import LoadingSpinner from './components/ui/LoadingSpinner'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { session, loading, profile, demoMode } = useAuth()
-  if (loading) return <div className="flex h-full items-center justify-center"><LoadingSpinner size="lg" /></div>
+  const { session, loading, profileLoading, profileError, profile, demoMode, refreshProfile, signOut } = useAuth()
+  if (loading || (session && profileLoading && !profile)) {
+    return (
+      <div className="flex h-full items-center justify-center flex-col gap-3 text-gray-500">
+        <LoadingSpinner size="lg" />
+        <p className="text-sm">Loading your company profile…</p>
+      </div>
+    )
+  }
   if (!session && !demoMode) return <Navigate to="/sign-in" replace />
-  if (!profile) return (
-    <div className="flex h-full items-center justify-center flex-col gap-3 text-gray-500">
-      <LoadingSpinner size="lg" />
-      <p className="text-sm">Loading your company profile…</p>
-    </div>
-  )
+  if (!profile) {
+    return (
+      <div className="flex h-full items-center justify-center p-6 bg-gray-50">
+        <div className="card p-8 max-w-md w-full text-center space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900">Unable to access company workspace</h2>
+          <p className="text-sm text-gray-600">
+            {profileError ?? 'No active company membership was found for your account.'}
+          </p>
+          <div className="flex justify-center gap-3 pt-2">
+            <button onClick={() => refreshProfile()} className="btn-secondary">Retry</button>
+            <button onClick={() => signOut()} className="btn-primary">Sign out</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
   return <>{children}</>
 }
 

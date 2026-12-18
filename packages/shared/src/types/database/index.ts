@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -181,6 +181,7 @@ export type Database = {
           destination_latitude: number | null
           destination_longitude: number | null
           destination_stop_id: string | null
+          employee_acceptance_status: string
           employee_id: string
           id: string
           latest_arrival_at: string | null
@@ -207,6 +208,7 @@ export type Database = {
           destination_latitude?: number | null
           destination_longitude?: number | null
           destination_stop_id?: string | null
+          employee_acceptance_status?: string
           employee_id: string
           id?: string
           latest_arrival_at?: string | null
@@ -232,6 +234,7 @@ export type Database = {
           destination_latitude?: number | null
           destination_longitude?: number | null
           destination_stop_id?: string | null
+          employee_acceptance_status?: string
           employee_id?: string
           id?: string
           latest_arrival_at?: string | null
@@ -472,6 +475,7 @@ export type Database = {
           created_at: string
           default_route_id: string | null
           default_stop_id: string | null
+          department: string | null
           dropoff_instructions: string | null
           email: string | null
           employee_ref: string | null
@@ -490,6 +494,7 @@ export type Database = {
           created_at?: string
           default_route_id?: string | null
           default_stop_id?: string | null
+          department?: string | null
           dropoff_instructions?: string | null
           email?: string | null
           employee_ref?: string | null
@@ -507,6 +512,7 @@ export type Database = {
           created_at?: string
           default_route_id?: string | null
           default_stop_id?: string | null
+          department?: string | null
           dropoff_instructions?: string | null
           email?: string | null
           employee_ref?: string | null
@@ -842,12 +848,15 @@ export type Database = {
           estimated_detour_minutes: number | null
           expires_at: string | null
           id: string
+          matching_explanation: Json
+          proposed_pickup_sequence: Json
+          proposed_vehicle_id: string | null
           request_ids: string[]
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
           total_passengers: number
-          trip_id: string
+          trip_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -860,12 +869,15 @@ export type Database = {
           estimated_detour_minutes?: number | null
           expires_at?: string | null
           id?: string
+          matching_explanation?: Json
+          proposed_pickup_sequence?: Json
+          proposed_vehicle_id?: string | null
           request_ids: string[]
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
           total_passengers: number
-          trip_id: string
+          trip_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -877,12 +889,15 @@ export type Database = {
           estimated_detour_minutes?: number | null
           expires_at?: string | null
           id?: string
+          matching_explanation?: Json
+          proposed_pickup_sequence?: Json
+          proposed_vehicle_id?: string | null
           request_ids?: string[]
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
           total_passengers?: number
-          trip_id?: string
+          trip_id?: string | null
           updated_at?: string
         }
         Relationships: [

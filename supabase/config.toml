@@ -1,4 +1,4 @@
-﻿# Placeholder mirroring `supabase init` output; regenerate per environment (dev/staging/prod are separate Supabase projects).
+# Placeholder mirroring `supabase init` output; regenerate per environment (dev/staging/prod are separate Supabase projects).
 project_id = "corprovia"
 
 [api]
@@ -34,6 +34,15 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.report-export]
+verify_jwt = true
+
+[functions.company-settings]
+verify_jwt = true
+
+[functions.admin-members]
+verify_jwt = true
+
+[functions.cab-pooling]
 verify_jwt = true
 
 [functions.alert-engine]

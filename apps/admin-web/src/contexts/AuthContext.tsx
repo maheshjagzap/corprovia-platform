@@ -14,6 +14,8 @@ interface AuthContextValue {
   user: User | null
   profile: MemberProfile | null
   loading: boolean
+  profileLoading: boolean
+  profileError: string | null
   demoMode: boolean
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
@@ -57,57 +59,90 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<MemberProfile | null>(DEMO_MODE ? demoProfile : null)
   const [loading, setLoading] = useState(!DEMO_MODE)
+  const [profileLoading, setProfileLoading] = useState(false)
+  const [profileError, setProfileError] = useState<string | null>(null)
   // permission cache: area -> actions[]
   const [permCache, setPermCache] = useState<Record<string, string[]>>({})
 
   const loadProfile = useCallback(async (userId: string) => {
-    // Fetch the user's active membership with role and company
-    const { data: member, error } = await supabase
-      .from('company_members')
-      .select(`
-        *,
-        roles!inner(id, key, name),
-        companies!inner(id, name, timezone, status)
-      `)
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .maybeSingle()
+    setProfileLoading(true)
+    setProfileError(null)
+    try {
+      const { data: member, error } = await supabase
+        .from('company_members')
+        .select(`
+          *,
+          roles!inner(id, key, name, description),
+          companies!inner(id, name, timezone, status, created_at, updated_at)
+        `)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .limit(1)
+        .maybeSingle()
 
-    if (error || !member) {
+      if (error) {
+        setProfile(null)
+        setPermCache({})
+        setProfileError(error.message)
+        return
+      }
+
+      if (!member) {
+        setProfile(null)
+        setPermCache({})
+        setProfileError('No active company membership was found for this account.')
+        return
+      }
+
+      const role = (member as any).roles as Role
+      const company = (member as any).companies as Company
+
+      if (company.status === 'suspended') {
+        setProfile(null)
+        setPermCache({})
+        setProfileError('This company account is currently suspended.')
+        return
+      }
+
+      setProfile({ member, role, company })
+
+      const { data: perms, error: permErr } = await supabase
+        .from('role_permissions')
+        .select('area_code, actions')
+        .eq('role_id', role.id)
+
+      if (permErr) {
+        setProfileError(permErr.message)
+        setPermCache({})
+        return
+      }
+
+      const cache: Record<string, string[]> = {}
+      for (const p of perms ?? []) {
+        cache[p.area_code] = p.actions
+      }
+      for (const area of member.extra_permissions ?? []) {
+        cache[area] = ['view', 'manage']
+      }
+      for (const area of member.revoked_permissions ?? []) {
+        delete cache[area]
+      }
+      setPermCache(cache)
+    } catch (err: any) {
       setProfile(null)
       setPermCache({})
-      return
+      setProfileError(err?.message ?? 'Failed to load company profile.')
+    } finally {
+      setProfileLoading(false)
     }
-
-    const role = (member as any).roles as Role
-    const company = (member as any).companies as Company
-
-    setProfile({ member, role, company })
-
-    // Load permission grants for this role
-    const { data: perms } = await supabase
-      .from('role_permissions')
-      .select('area_code, actions')
-      .eq('role_id', role.id)
-
-    const cache: Record<string, string[]> = {}
-    // Start with role template permissions
-    for (const p of perms ?? []) {
-      cache[p.area_code] = p.actions
-    }
-    // Apply extra_permissions (granted beyond role template)
-    for (const area of member.extra_permissions ?? []) {
-      if (!cache[area]) cache[area] = ['view', 'manage']
-    }
-    // Remove revoked_permissions
-    for (const area of member.revoked_permissions ?? []) {
-      delete cache[area]
-    }
-    setPermCache(cache)
   }, [])
 
   const refreshProfile = useCallback(async () => {
-    if (user) await loadProfile(user.id)
+    if (DEMO_MODE) return
+    const targetUserId = user?.id ?? (await supabase.auth.getSession()).data.session?.user?.id
+    if (targetUserId) {
+      await loadProfile(targetUserId)
+    }
   }, [user, loadProfile])
 
   useEffect(() => {
@@ -133,6 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loadProfile(session.user.id)
       } else {
         setProfile(null)
+        setProfileError(null)
         setPermCache({})
       }
     })
@@ -150,14 +186,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (DEMO_MODE) return
     await supabase.auth.signOut()
     setProfile(null)
+    setProfileError(null)
     setPermCache({})
   }
 
   const hasPermission = (area: string, action: 'view' | 'manage' = 'view') => {
     if (DEMO_MODE) return true
     if (!profile) return false
-    // Company owners always have everything
-    if (profile.role.key === 'company_owner') return true
+    if (profile.role.key === 'company_owner' && !profile.member.revoked_permissions?.includes(area)) {
+      return true
+    }
     const actions = permCache[area]
     if (!actions) return false
     if (action === 'view') return actions.includes('view') || actions.includes('manage')
@@ -165,7 +203,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, loading, demoMode: DEMO_MODE, signIn, signOut, hasPermission, refreshProfile }}>
+    <AuthContext.Provider
+      value={{
+        session,
+        user,
+        profile,
+        loading,
+        profileLoading,
+        profileError,
+        demoMode: DEMO_MODE,
+        signIn,
+        signOut,
+        hasPermission,
+        refreshProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

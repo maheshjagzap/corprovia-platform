@@ -1,18 +1,30 @@
 // Invitation acceptance page.
 // URL: /accept-invite?token=<raw_token>
-// The raw token comes from the invitation link. This page hashes it and calls
+// The raw token comes from the invitation link. This page passes it to
 // the admin-invitations Edge Function to verify identity and create membership.
 
 import { useState, useEffect, FormEvent } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 
 type Step = 'loading' | 'sign_up' | 'sign_in' | 'accepting' | 'done' | 'error'
 
+const INVITE_ERRORS: Record<string, string> = {
+  invalid_token: 'This invitation link is invalid or could not be found.',
+  invitation_revoked: 'This invitation has been revoked by an administrator.',
+  already_accepted: 'This invitation has already been accepted.',
+  invitation_expired: 'This invitation link has expired. Ask an administrator for a new invite.',
+  identity_unverified: 'Your email or phone must be verified before accepting this invitation.',
+  identity_mismatch: 'The signed-in account does not match the invited email or mobile number.',
+  already_member: 'This account is already a member of the company.',
+}
+
 export default function AcceptInvitePage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const { refreshProfile } = useAuth()
   const token = params.get('token') ?? ''
 
   const [step, setStep] = useState<Step>('loading')
@@ -20,12 +32,16 @@ export default function AcceptInvitePage() {
   const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [loading, setLoading] = useState(false)
-  const [companyName, setCompanyName] = useState('')
+  const [hasSession, setHasSession] = useState(false)
 
   useEffect(() => {
-    if (!token) { setStep('error'); setErrorMsg('No invitation token in the URL.'); return }
-    // Check if user is already signed in
+    if (!token) {
+      setStep('error')
+      setErrorMsg('No invitation token in the URL.')
+      return
+    }
     supabase.auth.getSession().then(({ data: { session } }) => {
+      setHasSession(Boolean(session))
       if (session) setStep('accepting')
       else setStep('sign_up')
     })
@@ -41,13 +57,14 @@ export default function AcceptInvitePage() {
       body: { action: 'accept', token },
     })
     setLoading(false)
-    if (res.error || res.data?.error) {
+    const code = res.data?.error as string | undefined
+    if (res.error || code) {
       setStep('error')
-      setErrorMsg(res.data?.error ?? res.error?.message ?? 'Invitation acceptance failed')
+      setErrorMsg((code && INVITE_ERRORS[code]) ?? code ?? res.error?.message ?? 'Invitation acceptance failed')
     } else {
-      setCompanyName(res.data?.company_id ?? 'your company')
+      await refreshProfile()
       setStep('done')
-      setTimeout(() => navigate('/'), 3000)
+      setTimeout(() => navigate('/'), 1500)
     }
   }
 
@@ -56,11 +73,15 @@ export default function AcceptInvitePage() {
     if (password.length < 8) { setErrorMsg('Password must be at least 8 characters'); return }
     setErrorMsg('')
     setLoading(true)
-    const { error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
+    const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
     setLoading(false)
     if (error) { setErrorMsg(error.message); return }
-    // After signup Supabase sends a confirmation email; for dev with auto-confirm enabled,
-    // the session is set immediately. Try to accept right away.
+    if (!data.session) {
+      setStep('error')
+      setErrorMsg('Please verify your email address using the confirmation link sent to your inbox, then reopen this invitation link.')
+      return
+    }
+    setHasSession(true)
     setStep('accepting')
   }
 
@@ -71,7 +92,15 @@ export default function AcceptInvitePage() {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
     setLoading(false)
     if (error) { setErrorMsg(error.message); return }
+    setHasSession(true)
     setStep('accepting')
+  }
+
+  async function switchAccount() {
+    await supabase.auth.signOut()
+    setHasSession(false)
+    setErrorMsg('')
+    setStep('sign_in')
   }
 
   return (
@@ -103,7 +132,11 @@ export default function AcceptInvitePage() {
               <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto text-2xl">❌</div>
               <h2 className="text-lg font-semibold text-gray-900">Invitation error</h2>
               <p className="text-sm text-red-600">{errorMsg}</p>
-              <p className="text-xs text-gray-400">The token may be expired, revoked, or already used.</p>
+              {hasSession && (
+                <button onClick={switchAccount} className="btn-secondary w-full justify-center">
+                  Sign in with a different account
+                </button>
+              )}
             </div>
           )}
 
