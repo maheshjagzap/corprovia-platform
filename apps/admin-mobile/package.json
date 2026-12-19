@@ -8,26 +8,28 @@
     "ios": "expo start --ios"
   },
   "dependencies": {
-    "@expo/vector-icons": "^14.0.4",
-    "@react-native-async-storage/async-storage": "^2.1.2",
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.49.0",
+    "date-fns": "^3.6.0",
     "expo": "~58.1.4",
-    "expo-constants": "~17.1.8",
-    "expo-linking": "~7.1.7",
-    "expo-location": "~18.1.5",
-    "expo-router": "~5.1.11",
-    "expo-secure-store": "~14.2.4",
-    "expo-status-bar": "~2.2.3",
-    "expo-task-manager": "~13.1.6",
-    "react": "19.0.0",
-    "react-native": "0.79.6",
-    "react-native-maps": "1.20.1",
-    "react-native-url-polyfill": "^2.0.0",
-    "date-fns": "^3.6.0"
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.17",
+    "expo-location": "~58.0.24",
+    "expo-router": "~58.1.1",
+    "expo-secure-store": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "expo-task-manager": "~58.0.16",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-maps": "1.29.11",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-url-polyfill": "^2.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
-    "@types/react": "~19.0.10",
-    "typescript": "~5.8.3"
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
   }
 }

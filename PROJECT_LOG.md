@@ -83,6 +83,12 @@ CLAUDE.md, PROJECT_LOG.md, README.md, .npmrc, .nvmrc, .gitignore, pnpm-workspace
 
 Newest entries at the top of this section. Format: date — what changed — where — why.
 
+### 2026-12-19 — Admin-mobile made runnable on Expo SDK 58 (iOS simulator verified)
+- **What:** Aligned `apps/admin-mobile` dependencies with SDK 58 via `expo install --fix` (expo-router ~58.1, react-native 0.88, react-native-maps 1.29, plus the missing `react-native-safe-area-context` and `react-native-screens`); regenerated the lockfile; `app.json` gained the `expo-secure-store` and `expo-status-bar` plugins; fixed the generated-types import path in `lib/supabase.ts` (`../../../packages/shared/...`). The earlier mixed expo 58 / expo-router 5 / RN 0.79 set failed to bundle.
+- **Where:** `apps/admin-mobile/package.json`, `package-lock.json`, `app.json`, `lib/supabase.ts`.
+- **Why:** The simulator's Expo Go is SDK 58 and the app could not bundle. Verified: bundles, signs in against the local Supabase stack and renders all 12 screens. Note: Expo needs an existing (empty) `node_modules` at the repo root for monorepo detection, otherwise Metro crashes; `tsc` reports a TS 6 `baseUrl` deprecation in `tsconfig.json` (not yet addressed).
+- **Also (local only, not in repo):** seeded the local dev database with demo trips, GPS, alerts and a second driver to capture real screens; screenshots saved outside the repo in `Project Contents/CorpRovia/Screens/Current/`.
+
 ### 2026-12-19 — SOLID development rule
 - **What:** Added a Conventions rule: always apply SOLID principles when developing code in this project.
 - **Where:** `CLAUDE.md` (Conventions), `PROJECT_LOG.md`.
