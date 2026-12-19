@@ -82,6 +82,11 @@ CLAUDE.md, PROJECT_LOG.md, README.md, .npmrc, .nvmrc, .gitignore, pnpm-workspace
 
 Newest entries at the top of this section. Format: date — what changed — where — why.
 
+### 2026-12-19 — Supabase hosted-project operating rules and hooks drafted (kept outside the repo)
+- **What:** Drafted Claude Code guardrails for operating the hosted Supabase project: a PreToolUse guard (blocks reading/printing/committing secret `.env*` files and env dumps; asks before `supabase db push`, `functions deploy`, `secrets set`, `config push`, `db reset --linked`, Supabase MCP writes and write-SQL), a SessionStart hook (prints non-secret project context and credential-file status), a Stop hook (reminds to update this log), a wrapper `with-supabase-env.sh` that runs commands with the credentials loaded without printing them, and `supabase.env.example`.
+- **Where:** Outside the repo, per the user's instruction, in `/Users/harshshah92/Documents/CorpRovia/Claude` (`hooks/{guard,session-start,stop-log-check}.sh`, `scripts/with-supabase-env.sh`, `supabase.env.example`; credentials file `.env.supabase.local` goes there too). The only repo addition is `.claude/settings.json`, which wires the hooks (absolute paths into that folder) and permissions for this project only; the external `settings.json` was removed so there is one copy. No secrets were created or stored.
+- **Why:** Let all current and future sessions operate the hosted Supabase project end to end while protecting credentials and honouring the free-plan constraints (no backups, no branching) and the local-test-first rule.
+
 ### 2026-12-18 — Alerts & Operational Exceptions rebuilt (`AlertsPage`, migration `000007`)
 - **What:**
   - Added migration `supabase/migrations/20241201000007_alerts_audit_trigger.sql` attaching `audit_log_trigger()` to `public.alerts` so every acknowledgement and resolution is recorded in `audit_log`.
