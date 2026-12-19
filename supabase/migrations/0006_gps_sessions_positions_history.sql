@@ -1,4 +1,4 @@
-﻿-- 0006 — GPS tracking sessions, latest vehicle positions, GPS history.
+-- 0006 — GPS tracking sessions, latest vehicle positions, GPS history.
 -- Prerequisites: 0004 (trips, trip_assignments), 0003 (vehicles, drivers).
 -- Latest position is a separate table from history (ADM-007) for fast map queries.
 -- History is append-only. Buffered points keep original captured_at and are marked

@@ -1,4 +1,4 @@
-﻿-- 0003 — Fleet domain: vehicles, drivers, routes, stops, employee transport roster.
+-- 0003 — Fleet domain: vehicles, drivers, routes, stops, employee transport roster.
 -- Prerequisites: 0001 (companies, company_members, roles), 0002/0002b (RLS helpers).
 -- RLS pattern: every table has a company_id column; policies use active_member_company_ids()
 -- and has_company_permission() from 0002b. Writes go through the application authenticated

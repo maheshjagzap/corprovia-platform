@@ -1,4 +1,4 @@
-﻿-- 0001 — Tenancy, membership, roles/permissions, invitations.
+-- 0001 — Tenancy, membership, roles/permissions, invitations.
 -- Runs in the migration/service-role context only. RLS policies follow in 0002.
 
 create extension if not exists pgcrypto;

@@ -1,13 +1,27 @@
+# Local ports use the 553xx range so this stack can run beside other local Supabase projects (default 543xx).
 # Placeholder mirroring `supabase init` output; regenerate per environment (dev/staging/prod are separate Supabase projects).
 project_id = "corprovia"
 
 [api]
 enabled = true
-port = 54321
+port = 55321
 
 [db]
-port = 54322
+port = 55322
+shadow_port = 55320
 major_version = 15
+
+[db.pooler]
+port = 55329
+
+[studio]
+port = 55323
+
+[inbucket]
+port = 55324
+
+[analytics]
+port = 55327
 
 [auth]
 enabled = true

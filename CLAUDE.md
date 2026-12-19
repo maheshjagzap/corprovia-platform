@@ -42,3 +42,11 @@ Monorepo for a multi-tenant corporate transport platform. Apps: admin-web (React
 - Test locally first (`supabase start`, `supabase db reset`, `supabase test db`); push to the hosted project only when tests pass.
 - Dev maps use Leaflet/OpenStreetMap instead of paid map tiles; OTP testing uses Supabase dev phone numbers.
 - Edge Function environment: SUPABASE_* variables (SUPABASE_URL, SUPABASE_SECRET_KEYS and the legacy SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY) are injected by the platform and their prefix is reserved — never instruct anyone to set SUPABASE_-prefixed function secrets. The raw invitation token is never stored, logged, echoed in errors or written to audit details.
+
+## Supabase hosted project access
+
+- Hosted project ref: `fgcjlfouwbcixaavfvzo` (the only Supabase project to use).
+- Hooks, wrapper script and the credentials file live OUTSIDE the repo in `/Users/harshshah92/Documents/Project Contents/CorpRovia/Claude` (see its README.md). The repo's `.claude/settings.json` only wires them in.
+- Run every hosted command through the wrapper: `"/Users/harshshah92/Documents/Project Contents/CorpRovia/Claude/scripts/with-supabase-env.sh" <command>` (`--check` shows which variables are set). Never read, print, commit or paste `.env*` values.
+- Hosted writes (`db push`, `functions deploy`, `secrets set`, `config push`, Supabase MCP writes) need user confirmation; the free plan has no backups. Schema changes only via `supabase/migrations`; run local tests before any push.
+- Project description documents (PRDs, integration contract) live in `/Users/harshshah92/Documents/Project Contents/CorpRovia/Project Description Documents`: Company Admin PRD v1.1, Driver App Full PRD v1.0, Admin–Driver Shared Integration Contract v1.0. The v1.0 copy under `docs/prd/` is superseded by v1.1.

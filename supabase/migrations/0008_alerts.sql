@@ -1,4 +1,4 @@
-﻿-- 0008 — Alerts and notifications.
+-- 0008 — Alerts and notifications.
 -- Prerequisites: 0004 (trips), 0006 (gps_sessions), 0003 (vehicles, drivers).
 -- Alert types match PRD section 8. Each alert has a dedupe key so the alert engine
 -- (pg_cron) cannot create duplicates within a cooldown window.

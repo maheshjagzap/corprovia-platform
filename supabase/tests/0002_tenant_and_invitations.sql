@@ -1,4 +1,4 @@
-﻿-- Executable pgTAP suite for migrations 0001 / 0002 / 0002b / 0002c.
+-- Executable pgTAP suite for migrations 0001 / 0002 / 0002b / 0002c.
 -- Run with: supabase test db   (CI db-tests job does exactly this after `supabase db reset`).
 -- The Supabase CLI wraps every test file in its own transaction and rolls it back, so
 -- fixtures and the temporary grants below never persist. Do NOT add begin;/rollback; here.

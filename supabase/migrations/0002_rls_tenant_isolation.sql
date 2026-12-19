@@ -1,4 +1,4 @@
-﻿-- 0002 — Row Level Security: tenant isolation and permission enforcement.
+-- 0002 — Row Level Security: tenant isolation and permission enforcement.
 -- Every tenant-owned table gets RLS; clients can only ever see their own company.
 -- Privileged operations run through Edge Functions with the service role, which bypasses RLS.
 

@@ -1,4 +1,4 @@
-﻿-- 0004 — Trips, assignments, departure/arrival events.
+-- 0004 — Trips, assignments, departure/arrival events.
 -- Prerequisites: 0003 (vehicles, drivers, routes, stops).
 -- Scheduled times are planning values. Actual events are stored separately with
 -- event_source (driver | geofence | admin_correction) and actor audit fields.

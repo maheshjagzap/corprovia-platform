@@ -18,7 +18,7 @@ select cron.schedule(
   $$
   select
     net.http_post(
-      url     := 'https://spwzgehizgzueitbkbni.supabase.co/functions/v1/alert-engine',
+      url     := 'https://fgcjlfouwbcixaavfvzo.supabase.co/functions/v1/alert-engine',
       headers := jsonb_build_object(
         'Content-Type',  'application/json',
         'Authorization', 'Bearer <PASTE_SERVICE_ROLE_KEY_HERE_DO_NOT_COMMIT>'

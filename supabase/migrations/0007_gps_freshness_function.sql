@@ -1,4 +1,4 @@
-﻿-- 0007 — Server-side GPS freshness computation.
+-- 0007 — Server-side GPS freshness computation.
 -- Prerequisites: 0006 (vehicle_positions), 0001 (company_settings with threshold columns).
 -- Thresholds come from company_settings so field testing can tune them per company.
 -- Web and mobile consume this function/view to always agree on freshness state.

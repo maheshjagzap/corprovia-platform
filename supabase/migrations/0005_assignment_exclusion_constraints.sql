@@ -1,4 +1,4 @@
-﻿-- 0005 — Assignment exclusion constraints (ADM-010).
+-- 0005 — Assignment exclusion constraints (ADM-010).
 -- Prerequisites: 0004 (trip_assignments with the 'during' tstzrange column), 0001 (btree_gist).
 -- Partial constraints exclude cancelled assignments so a cancelled trip releases its window.
 
