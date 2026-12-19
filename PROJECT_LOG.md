@@ -83,6 +83,11 @@ CLAUDE.md, PROJECT_LOG.md, README.md, .npmrc, .nvmrc, .gitignore, pnpm-workspace
 
 Newest entries at the top of this section. Format: date — what changed — where — why.
 
+### 2026-12-19 — SOLID development rule
+- **What:** Added a Conventions rule: always apply SOLID principles when developing code in this project.
+- **Where:** `CLAUDE.md` (Conventions), `PROJECT_LOG.md`.
+- **Why:** User request; keeps code modular and extensible (e.g. room for a later platform-level role).
+
 ### 2026-12-19 — Folder move, CLAUDE.md Supabase rules, hook paths
 - **What:** The user moved `Documents/CorpRovia` to `Documents/Project Contents/CorpRovia`. Hook/permission paths in `.claude/settings.json` (space quoted), `hooks/guard.sh`, the README and template were updated to `/Users/harshshah92/Documents/Project Contents/CorpRovia/Claude`; added a "Supabase hosted project access" section to `CLAUDE.md`; recorded the new document location (PRD v1.1, Driver App PRD, Integration Contract) in section 2.
 - **Where:** `.claude/settings.json`, `CLAUDE.md`, `PROJECT_LOG.md`, external Claude folder.

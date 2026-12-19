@@ -20,6 +20,8 @@ Monorepo for a multi-tenant corporate transport platform. Apps: admin-web (React
 - Empty/loading/offline/permission-denied/stale-GPS states are part of every screen, not extras.
 - PROJECT_LOG.md at the repo root is the living project record. Every change of any kind — code, schema, structure, docs, configuration — must be recorded there in the same session as the change: a dated entry under "Change log" stating what changed, where, and why, plus updates to any affected sections (repository layout, module status, acceptance status, open decisions, next steps). Skipping this step counts as an incomplete change.
 
+- Always apply SOLID principles when developing code in this project: single responsibility, open/closed, Liskov substitution, interface segregation, dependency inversion (depend on abstractions; inject dependencies rather than hard-coding them).
+
 ## Commands (once scaffolding code lands)
 
 - pnpm install (uses .npmrc node-linker=hoisted for Expo compatibility)
